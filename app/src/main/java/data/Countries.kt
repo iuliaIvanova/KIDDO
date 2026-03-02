@@ -1,0 +1,72 @@
+package com.example.parentingsupport.data
+
+import com.example.parentingsupport.model.Country
+
+val countries = listOf(
+
+    // ---------- EUROPA ----------
+    Country("Romania", "+40", "RO"),
+    Country("Germany", "+49", "DE"),
+    Country("France", "+33", "FR"),
+    Country("Italy", "+39", "IT"),
+    Country("Spain", "+34", "ES"),
+    Country("Portugal", "+351", "PT"),
+    Country("Netherlands", "+31", "NL"),
+    Country("Belgium", "+32", "BE"),
+    Country("Switzerland", "+41", "CH"),
+    Country("Austria", "+43", "AT"),
+    Country("Poland", "+48", "PL"),
+    Country("Hungary", "+36", "HU"),
+    Country("Czech Republic", "+420", "CZ"),
+    Country("Slovakia", "+421", "SK"),
+    Country("Bulgaria", "+359", "BG"),
+    Country("Greece", "+30", "GR"),
+    Country("Sweden", "+46", "SE"),
+    Country("Norway", "+47", "NO"),
+    Country("Denmark", "+45", "DK"),
+    Country("Finland", "+358", "FI"),
+    Country("Ireland", "+353", "IE"),
+    Country("United Kingdom", "+44", "GB"),
+    Country("Ukraine", "+380", "UA"),
+    Country("Moldova", "+373", "MD"),
+    Country("Serbia", "+381", "RS"),
+
+    // ---------- ASIA ----------
+    Country("Turkey", "+90", "TR"),
+    Country("Israel", "+972", "IL"),
+    Country("United Arab Emirates", "+971", "AE"),
+    Country("Saudi Arabia", "+966", "SA"),
+    Country("India", "+91", "IN"),
+    Country("China", "+86", "CN"),
+    Country("Japan", "+81", "JP"),
+    Country("South Korea", "+82", "KR"),
+    Country("Thailand", "+66", "TH"),
+    Country("Vietnam", "+84", "VN"),
+    Country("Malaysia", "+60", "MY"),
+    Country("Singapore", "+65", "SG"),
+    Country("Indonesia", "+62", "ID"),
+    Country("Philippines", "+63", "PH"),
+    Country("Pakistan", "+92", "PK"),
+    Country("Bangladesh", "+880", "BD"),
+    Country("Kazakhstan", "+7", "KZ"),
+    Country("Armenia", "+374", "AM"),
+    Country("Georgia", "+995", "GE"),
+    Country("Qatar", "+974", "QA"),
+
+    // ---------- AMERICA ----------
+    Country("United States", "+1", "US"),
+    Country("Canada", "+1", "CA"),
+    Country("Mexico", "+52", "MX"),
+    Country("Brazil", "+55", "BR"),
+    Country("Argentina", "+54", "AR"),
+    Country("Chile", "+56", "CL"),
+    Country("Colombia", "+57", "CO"),
+    Country("Peru", "+51", "PE"),
+    Country("Venezuela", "+58", "VE"),
+    Country("Uruguay", "+598", "UY"),
+    Country("Paraguay", "+595", "PY"),
+    Country("Bolivia", "+591", "BO"),
+    Country("Ecuador", "+593", "EC"),
+    Country("Costa Rica", "+506", "CR"),
+    Country("Panama", "+507", "PA")
+)

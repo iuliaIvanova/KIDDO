@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "903793566657",
+    "project_id": "parentingsupport-58b754c7",
+    "storage_bucket": "parentingsupport-58b754c7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:903793566657:android:e8c50d4b1a73b9bd05c540",
+        "android_client_info": {
+          "package_name": "com.example.parentingsupport"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHb4bqygTnma1d-v1STRu6Y25l2WjwOtE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
