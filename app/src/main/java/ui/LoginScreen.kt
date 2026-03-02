@@ -135,7 +135,7 @@ fun LoginScreen(navController: NavController) {
                         scope.launch {
                             prefs.login(e)
                             loading = false
-                            navController.navigate(Routes.HOME) {
+                            navController.navigate(Routes.PARENT_HOME){
                                 popUpTo(Routes.LOGIN) { inclusive = true }
                             }
                         }

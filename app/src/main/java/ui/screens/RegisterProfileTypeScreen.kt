@@ -164,11 +164,13 @@ fun RegisterProfileTypeScreen(
 
             Button(
                 onClick = {
-                    navController.navigate(Routes.HOME) {
-                        popUpTo(Routes.REGISTER_NAME) { inclusive = true }
+                    if (state.profileType == ProfileType.PARENT) {
+                        navController.navigate(Routes.PARENT_HOME) {
+                            popUpTo(Routes.WELCOME) { inclusive = true }
+                        }
                     }
                 },
-                enabled = state.profileType != null,
+                enabled = state.profileType == ProfileType.PARENT,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp),

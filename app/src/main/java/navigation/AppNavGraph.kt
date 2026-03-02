@@ -12,6 +12,10 @@ import com.example.parentingsupport.ui.screens.RegisterNameScreen
 import com.example.parentingsupport.ui.screens.RegisterPhoneScreen
 import com.example.parentingsupport.ui.screens.RegisterProfileTypeScreen
 import com.example.parentingsupport.ui.screens.RegisterEmailScreen
+import com.example.parentingsupport.ui.screens.ParentHomeScreen
+import com.example.parentingsupport.ui.screens.ChildCreateScreen
+import com.example.parentingsupport.ui.screens.CrisisScreen
+
 
 @Composable
 fun AppNavGraph(navController: NavHostController) {
@@ -30,8 +34,9 @@ fun AppNavGraph(navController: NavHostController) {
         composable(Routes.REGISTER_PHONE) { RegisterPhoneScreen(navController) }
         composable(Routes.REGISTER_EMAIL) { RegisterEmailScreen(navController) }
         composable(Routes.REGISTER_PROFILE) { RegisterProfileTypeScreen(navController) }
+        composable(Routes.PARENT_HOME) { ParentHomeScreen(navController) }
+        composable(Routes.CHILD_CREATE) { ChildCreateScreen(navController) }
+        composable(Routes.CRISIS) { CrisisScreen(navController) }
 
-        // (opțional) dacă vrei să păstrezi vechiul RegisterScreen:
-        // composable(Routes.REGISTER) { RegisterScreen(navController) }
     }
 }
