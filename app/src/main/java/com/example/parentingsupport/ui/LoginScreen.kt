@@ -22,11 +22,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.unit.sp
-import android.widget.Toast
 import androidx.compose.ui.Alignment
-import com.example.parentingsupport.ui.screens.RegisterScreen
 
 
 @Composable

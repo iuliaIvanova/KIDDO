@@ -18,4 +18,6 @@ object Routes {
     const val ACTIVITIES = "activities"
     const val ROUTINES = "routines"
     const val REPORTS = "reports"
+    const val PROFILE = "profile"
+
 }

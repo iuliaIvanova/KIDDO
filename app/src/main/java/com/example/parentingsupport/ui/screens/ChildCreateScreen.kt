@@ -1,0 +1,1324 @@
+package com.example.parentingsupport.ui.screens
+
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import coil.compose.AsyncImage
+import com.example.parentingsupport.R
+import com.example.parentingsupport.navigation.Routes
+import java.text.SimpleDateFormat
+import java.util.*
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
+import android.content.Context
+import java.io.File
+import java.io.FileOutputStream
+import okhttp3.MultipartBody
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import com.example.parentingsupport.data.ai.RetrofitInstance
+import okhttp3.RequestBody.Companion.asRequestBody
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.window.Dialog
+import com.example.parentingsupport.data.ai.GenerateChildImageRequest
+import androidx.compose.ui.unit.sp
+
+
+private val WizardBg = Color(0xFFF6F1E8)
+private val WizardCard = Color(0xFFF9F5EE)
+private val WizardInner = Color(0xFFF3EDF9)
+private val PurpleSoft = Color(0xFF8E7AE6)
+private val PurpleLight = Color(0xFFB9A8F3)
+private val PurpleVeryLight = Color(0xFFEFE8FB)
+private val TextPrimary = Color(0xFF4C3F73)
+private val TextSecondary = Color(0xFF8B7FA9)
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ChildCreateScreen(navController: NavController) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var currentStep by remember { mutableIntStateOf(3) }
+
+    var childName by remember { mutableStateOf("") }
+    var childAge by remember { mutableStateOf("") }
+    var childGender by remember { mutableStateOf("none") }
+
+    var hasOlderSibling by remember { mutableStateOf(false) }
+    var isGeneratingAI by remember { mutableStateOf(false) }
+
+    var siblingName by remember { mutableStateOf("") }
+    var siblingAge by remember { mutableStateOf("") }
+    var siblingGender by remember { mutableStateOf("none") }
+    var generatedImagePath by remember { mutableStateOf<String?>(null) }
+    val selectedPreferences = remember { mutableStateListOf<String>() }
+
+    var familyPhotoUri by remember { mutableStateOf<Uri?>(null) }
+    var generatedBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var generationError by remember { mutableStateOf<String?>(null) }
+    var childDescription by remember { mutableStateOf("") }
+    // Păstrează URI-ul sau Bitmap-ul pozei pe care vrem să o vedem mare
+    var fullScreenImageData by remember { mutableStateOf<Any?>(null) }
+
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            familyPhotoUri = uri
+            generatedBitmap = null
+            generationError = null
+            isGeneratingAI = true
+
+            scope.launch {
+                try {
+                    val multipartBody = uriToMultipart(context, uri)
+                    val response = RetrofitInstance.api.transformToCartoon(multipartBody)
+
+                    if (response.isSuccessful) {
+                        // CITIREA DATELOR: Folosim .byteStream() pentru eficiență
+                        val inputStream = response.body()?.byteStream()
+                        val bitmap = BitmapFactory.decodeStream(inputStream)
+
+                        if (bitmap != null) {
+                            generatedBitmap = bitmap
+                            generatedImagePath = saveBitmapToFile(context, bitmap)
+                            generationError = null
+                        }else {
+                            generationError = "Eroare: Imaginea primită nu a putut fi procesată."
+                        }
+                    } else {
+                        // EROARE SERVER: Citim ce zice OpenAI (ex: "No credit")
+                        val errorText = response.errorBody()?.string() ?: "Eroare necunoscută"
+                        generationError = "Eroare server: $errorText"
+                    }
+                } catch (e: Exception) {
+                    generationError = "Eroare rețea: ${e.localizedMessage}"
+                } finally {
+                    isGeneratingAI = false
+                }
+            }
+        }
+    }
+
+    var showDatePicker by remember { mutableStateOf(false) }
+    val datePickerState = rememberDatePickerState()
+    var showSiblingDatePicker by remember { mutableStateOf(false) }
+    val siblingDatePickerState = rememberDatePickerState()
+
+    if (showDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    datePickerState.selectedDateMillis?.let { millis ->
+                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                        childAge = formatter.format(Date(millis))
+                    }
+                    showDatePicker = false
+                }) { Text("Confirmă") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDatePicker = false }) { Text("Anulează") }
+            }
+        ) { DatePicker(state = datePickerState) }
+    }
+
+    if (showSiblingDatePicker) {
+        DatePickerDialog(
+            onDismissRequest = { showSiblingDatePicker = false },
+            confirmButton = {
+                TextButton(onClick = {
+                    siblingDatePickerState.selectedDateMillis?.let { millis ->
+                        val formatter = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault())
+                        siblingAge = formatter.format(Date(millis))
+                    }
+                    showSiblingDatePicker = false
+                }) { Text("Confirmă") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSiblingDatePicker = false }) { Text("Anulează") }
+            }
+        ) { DatePicker(state = siblingDatePickerState) }
+    }
+
+    Scaffold(containerColor = WizardBg) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(WizardBg)
+                .padding(innerPadding)
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 18.dp, vertical = 18.dp)
+        ) {
+            TopStepBar(step = currentStep, onBack = {
+                if (currentStep == 1) navController.popBackStack() else currentStep -= 1
+            })
+
+            Spacer(modifier = Modifier.height(18.dp))
+
+            when (currentStep) {
+                1 -> StepOneContent(
+                    childName = childName,
+                    onChildNameChange = { childName = it },
+                    childAge = childAge,
+                    childGender = childGender,
+                    onGenderChange = { childGender = it },
+                    onOpenCalendar = { showDatePicker = true },
+                    hasOlderSibling = hasOlderSibling,
+                    onSiblingChange = { hasOlderSibling = it },
+                    siblingName = siblingName,
+                    onSiblingNameChange = { siblingName = it },
+                    siblingAge = siblingAge,
+                    onSiblingAgeChange = { siblingAge = it },
+                    siblingGender = siblingGender,
+                    onSiblingGenderChange = { siblingGender = it },
+                    onOpenSiblingCalendar = { showSiblingDatePicker = true },
+                    onContinue = { currentStep = 2 }
+                )
+
+                2 -> StepTwoContent(
+                    selectedPreferences = selectedPreferences,
+                    onTogglePreference = { pref ->
+                        if (selectedPreferences.contains(pref)) selectedPreferences.remove(pref)
+                        else selectedPreferences.add(pref)
+                    },
+                    onContinue = { currentStep = 3 }
+                )
+
+                3 -> StepThreeContent(
+                    familyPhotoUri = familyPhotoUri,
+                    generatedBitmap = generatedBitmap,
+                    isGeneratingAi = isGeneratingAI,
+                    generationError = generationError,
+                    childDescription = childDescription,
+                    onChildDescriptionChange = { childDescription = it },
+                    onUploadClick = { photoPickerLauncher.launch("image/*") },
+                    onRemovePhoto = {
+                        familyPhotoUri = null
+                        generatedBitmap = null
+                        generationError = null
+                        isGeneratingAI = false
+                    },
+                    onSkipUpload = {
+                        familyPhotoUri = null
+                        generatedBitmap = null
+                        generationError = null
+                        isGeneratingAI = false
+                    },
+                    onGenerateFromText = { prompt ->
+                        generationError = null
+                        generatedBitmap = null
+                        familyPhotoUri = null
+                        isGeneratingAI = true
+
+
+                        scope.launch {
+                            try {
+                                val response = RetrofitInstance.api.generateChildImage(
+                                    GenerateChildImageRequest(prompt = prompt)
+                                )
+
+                                if (response.isSuccessful) {
+
+                                    val inputStream = response.body()?.byteStream()
+
+                                    val bitmap = BitmapFactory.decodeStream(inputStream)
+
+                                    if (bitmap != null) {
+                                        generatedBitmap = bitmap
+                                        generationError = null
+                                    } else {
+                                        generationError = "Imaginea generată nu a putut fi procesată."
+                                    }
+
+                                } else {
+
+                                    val errorText =
+                                        response.errorBody()?.string()
+                                            ?: "Eroare necunoscută"
+
+                                    generationError = "Eroare server: $errorText"
+
+                                }
+
+                            } catch (e: Exception) {
+
+                                generationError =
+                                    "Eroare rețea: ${e.localizedMessage}"
+
+                            } finally {
+
+                                isGeneratingAI = false
+
+                            }
+                        }
+                    },
+                    onContinue = {
+                        navController.currentBackStackEntry?.savedStateHandle?.set("child_name", childName)
+                        navController.currentBackStackEntry?.savedStateHandle?.set("child_description", childDescription)
+                        navController.currentBackStackEntry?.savedStateHandle?.set("child_image_path", generatedImagePath)
+
+                        navController.navigate(Routes.PARENT_HOME)
+                    },
+                    onImageExpand = { data -> fullScreenImageData = data }
+                )
+            }
+        }
+    }
+}
+
+
+private fun uriToMultipart(
+    context: Context,
+    uri: Uri
+): MultipartBody.Part {
+    val input = context.contentResolver.openInputStream(uri)
+        ?: throw IllegalArgumentException("Nu se poate deschide fișierul")
+
+    val file = File.createTempFile("upload", ".jpg", context.cacheDir)
+
+    FileOutputStream(file).use { output ->
+        input.copyTo(output)
+    }
+
+    val body = file.asRequestBody("image/*".toMediaTypeOrNull())
+
+    return MultipartBody.Part.createFormData(
+        "photo",
+        file.name,
+        body
+    )
+}
+
+@Composable
+private fun StepOneContent(
+    childName: String,
+    onChildNameChange: (String) -> Unit,
+    childAge: String,
+    childGender: String,
+    onGenderChange: (String) -> Unit,
+    onOpenCalendar: () -> Unit,
+    hasOlderSibling: Boolean,
+    onSiblingChange: (Boolean) -> Unit,
+    siblingName: String,
+    onSiblingNameChange: (String) -> Unit,
+    siblingAge: String,
+    onSiblingAgeChange: (String) -> Unit,
+    siblingGender: String,
+    onSiblingGenderChange: (String) -> Unit,
+    onOpenSiblingCalendar: () -> Unit,
+    onContinue: () -> Unit
+) {
+    val isFirstChildValid = childName.isNotBlank() && childGender != "none" && childAge.isNotBlank()
+    val isSiblingValid = if (hasOlderSibling) {
+        siblingName.isNotBlank() && siblingAge.isNotBlank() && siblingGender != "none"
+    } else {
+        true
+    }
+    val isButtonEnabled = isFirstChildValid && isSiblingValid
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = WizardCard)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = "Hai să configurăm profilul copilului!",
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(18.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                colors = CardDefaults.cardColors(containerColor = WizardInner)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(modifier = Modifier.size(48.dp).clip(CircleShape).background(Color(0xFFE4D8FB)), contentAlignment = Alignment.Center) {
+                            when(childGender) {
+                                "fata" -> Text("👧", style = MaterialTheme.typography.titleLarge)
+                                "baiat" -> Text("👦", style = MaterialTheme.typography.titleLarge)
+                                else -> Icon(Icons.Default.Person, null, tint = PurpleSoft)
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(if(childName.isEmpty()) "Nume copil" else childName, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text("Este fetiță sau băiețel?", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GenderButton("Fetiță", "👧", childGender == "fata", { onGenderChange("fata") }, Modifier.weight(1f))
+                        GenderButton("Băiețel", "👦", childGender == "baiat", { onGenderChange("baiat") }, Modifier.weight(1f))
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    OutlinedTextField(
+                        value = childName,
+                        onValueChange = onChildNameChange,
+                        placeholder = { Text("Ex: Alex", color = Color.Gray) },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.Black,
+                            unfocusedTextColor = Color.Black,
+                            focusedBorderColor = PurpleSoft,
+                            unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f)
+                        )
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Box(modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                        OutlinedTextField(
+                            value = childAge,
+                            onValueChange = {},
+                            placeholder = { Text("Data nașterii", color = Color.Gray) },
+                            readOnly = true,
+                            enabled = false,
+                            shape = RoundedCornerShape(16.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            trailingIcon = { Icon(Icons.Default.CalendarMonth, null, tint = PurpleSoft) },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                disabledTextColor = Color.Black,
+                                disabledPlaceholderColor = Color.Gray,
+                                disabledBorderColor = Color.Gray.copy(alpha = 0.5f)
+                            )
+                        )
+                        Box(modifier = Modifier.matchParentSize().clickable { onOpenCalendar() })
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Are un frate/soră ?", modifier = Modifier.weight(1f), color = TextPrimary)
+                        Switch(checked = hasOlderSibling, onCheckedChange = onSiblingChange)
+                    }
+
+                    AnimatedVisibility(
+                        visible = hasOlderSibling,
+                        enter = expandVertically() + fadeIn(),
+                        exit = shrinkVertically() + fadeOut()
+                    ) {
+                        Column {
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Divider(color = PurpleLight.copy(alpha = 0.3f))
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Box(modifier = Modifier.size(40.dp).clip(CircleShape).background(Color(0xFFE4D8FB)), contentAlignment = Alignment.Center) {
+                                    when(siblingGender) {
+                                        "fata" -> Text("👧", style = MaterialTheme.typography.titleMedium)
+                                        "baiat" -> Text("👦", style = MaterialTheme.typography.titleMedium)
+                                        else -> Icon(Icons.Default.Face, null, tint = PurpleSoft)
+                                    }
+                                }
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = if (siblingName.isEmpty()) "Profil Frate/Soră" else "$siblingName",
+                                    color = PurpleSoft,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleSmall
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Text("Este fetiță sau băiețel?", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                GenderButton("Fetiță", "👧", siblingGender == "fata", { onSiblingGenderChange("fata") }, Modifier.weight(1f))
+                                GenderButton("Băiețel", "👦", siblingGender == "baiat", { onSiblingGenderChange("baiat") }, Modifier.weight(1f))
+                            }
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            OutlinedTextField(
+                                value = siblingName,
+                                onValueChange = onSiblingNameChange,
+                                placeholder = { Text("Nume frate/soră", color = Color.Gray) },
+                                leadingIcon = { Icon(Icons.Default.Face, null, tint = PurpleLight) },
+                                shape = RoundedCornerShape(16.dp),
+                                modifier = Modifier.fillMaxWidth(),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.Black,
+                                    unfocusedTextColor = Color.Black,
+                                    focusedBorderColor = PurpleSoft,
+                                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f)
+                                )
+                            )
+
+                            Spacer(modifier = Modifier.height(16.dp))
+
+                            Box(modifier = Modifier.fillMaxWidth().height(56.dp)) {
+                                OutlinedTextField(
+                                    value = siblingAge,
+                                    onValueChange = {},
+                                    placeholder = { Text("Data nașterii frate", color = Color.Gray) },
+                                    readOnly = true,
+                                    enabled = false,
+                                    shape = RoundedCornerShape(16.dp),
+                                    modifier = Modifier.fillMaxWidth(),
+                                    trailingIcon = { Icon(Icons.Default.CalendarMonth, null, tint = PurpleSoft) },
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        disabledTextColor = Color.Black,
+                                        disabledPlaceholderColor = Color.Gray,
+                                        disabledBorderColor = Color.Gray.copy(alpha = 0.5f)
+                                    )
+                                )
+                                Box(modifier = Modifier.matchParentSize().clickable { onOpenSiblingCalendar() })
+                            }
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onContinue,
+                enabled = isButtonEnabled,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(22.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                contentPadding = PaddingValues()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            brush = if (isButtonEnabled) Brush.horizontalGradient(listOf(PurpleSoft, PurpleLight))
+                            else Brush.horizontalGradient(listOf(Color.LightGray, Color.Gray)),
+                            shape = RoundedCornerShape(22.dp)
+                        )
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Continuă", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GenderButton(label: String, emoji: String, isSelected: Boolean, onClick: () -> Unit, modifier: Modifier) {
+    Surface(
+        onClick = onClick, shape = RoundedCornerShape(16.dp),
+        color = if (isSelected) Color(0xFFE4D8FB) else Color.White,
+        border = BorderStroke(2.dp, if (isSelected) PurpleSoft else Color(0xFFE3DDF6)),
+        modifier = modifier.height(80.dp)
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+            Text(emoji, style = MaterialTheme.typography.headlineSmall)
+            Text(label, color = if (isSelected) PurpleSoft else TextPrimary, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+@Composable
+private fun TopStepBar(step: Int, onBack: () -> Unit) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = WizardCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.Default.ArrowBack, "Înapoi", tint = TextPrimary)
+                }
+                Spacer(modifier = Modifier.width(4.dp))
+                Text("Pasul $step din 3", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+            }
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                repeat(3) { index ->
+                    val stepNumber = index + 1
+                    val circleColor = when {
+                        stepNumber == step -> PurpleSoft
+                        stepNumber < step -> PurpleLight
+                        else -> Color(0xFFE0E0E0)
+                    }
+                    Box(modifier = Modifier.padding(horizontal = 6.dp).size(10.dp).clip(CircleShape).background(circleColor))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
+@Composable
+private fun StepTwoContent(
+    selectedPreferences: List<String>,
+    onTogglePreference: (String) -> Unit,
+    onContinue: () -> Unit
+) {
+    val allOptions = listOf(
+        "Animale" to "🐶", "Natură" to "🌳", "Spațiu" to "🚀", "Dinozauri" to "🦖",
+        "Gătit" to "👨‍🍳", "Muzică" to "🎵", "Desen" to "🎨", "Povești" to "📚",
+        "Super-eroi" to "🦸", "Mașini" to "🚗"
+    )
+
+    var customDescription by remember { mutableStateOf("") }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = WizardCard)
+    ) {
+        Column(modifier = Modifier.padding(20.dp)) {
+            Text(
+                text = "Spune-ne ce îi place!",
+                style = MaterialTheme.typography.headlineSmall,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                allOptions.forEach { option ->
+                    val isSelected = selectedPreferences.contains(option.first)
+                    FilterChip(
+                        selected = isSelected,
+                        onClick = { onTogglePreference(option.first) },
+                        label = {
+                            Text(
+                                option.first,
+                                style = MaterialTheme.typography.bodyLarge,
+                                modifier = Modifier.padding(vertical = 8.dp)
+                            )
+                        },
+                        leadingIcon = { Text(option.second, style = MaterialTheme.typography.headlineSmall) },
+                        shape = RoundedCornerShape(20.dp),
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = PurpleSoft,
+                            selectedLabelColor = Color.White,
+                            containerColor = Color.White
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            borderColor = PurpleLight,
+                            selectedBorderColor = PurpleSoft,
+                            borderWidth = 1.dp,
+                            enabled = true,
+                            selected = isSelected
+                        )
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Text(
+                text = "Descrie-ți copilul (opțional)",
+                style = MaterialTheme.typography.titleMedium,
+                color = TextPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = "Adaugă detalii despre personalitatea lui sau ce super-erou adoră.",
+                style = MaterialTheme.typography.bodySmall,
+                color = TextSecondary
+            )
+            Spacer(modifier = Modifier.height(8.dp))
+
+            OutlinedTextField(
+                value = customDescription,
+                onValueChange = { customDescription = it },
+                placeholder = { Text("Ex: Se crede un mic Spider-Man și îi place să ajute pe toată lumea...", color = Color.Gray) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(120.dp),
+                shape = RoundedCornerShape(16.dp),
+                maxLines = 5,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.Black,
+                    unfocusedTextColor = Color.Black,
+                    focusedBorderColor = PurpleSoft,
+                    unfocusedBorderColor = Color.Gray.copy(alpha = 0.5f)
+                )
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text("Favorite selectate", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Text("(${selectedPreferences.size})", color = TextSecondary)
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                selectedPreferences.forEach { pref ->
+                    val emoji = allOptions.find { it.first == pref }?.second ?: "✨"
+                    Box(
+                        modifier = Modifier
+                            .size(50.dp)
+                            .clip(CircleShape)
+                            .background(PurpleVeryLight),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(emoji, style = MaterialTheme.typography.headlineSmall)
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(30.dp))
+
+            val isReady = selectedPreferences.size >= 3
+            Button(
+                onClick = onContinue,
+                enabled = isReady,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(25.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, disabledContainerColor = Color.Transparent),
+                contentPadding = PaddingValues()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            brush = if (isReady) Brush.horizontalGradient(listOf(PurpleSoft, PurpleLight))
+                            else Brush.horizontalGradient(listOf(Color.LightGray, Color.Gray)),
+                            shape = RoundedCornerShape(25.dp)
+                        )
+                        .padding(vertical = 16.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (isReady) "Continuă" else "Alege minim 3",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StepThreeContent(
+    familyPhotoUri: Uri?,
+    generatedBitmap: Bitmap?,
+    isGeneratingAi: Boolean,
+    generationError: String?,
+    childDescription: String,
+    onChildDescriptionChange: (String) -> Unit,
+    onUploadClick: () -> Unit,
+    onRemovePhoto: () -> Unit,
+    onSkipUpload: () -> Unit,
+    onGenerateFromText: (String) -> Unit,
+    onContinue: () -> Unit,
+    onImageExpand: (Any) -> Unit
+) {
+    var showPreview by remember { mutableStateOf(false) }
+    var showTextGenerator by remember { mutableStateOf(false) }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = WizardCard)
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp)
+        ) {
+            Text(
+                text = "Create your child’s image",
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextPrimary,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Text(
+                text = "Upload a photo or let AI create a custom illustration from your description.",
+                style = MaterialTheme.typography.bodyLarge,
+                color = TextSecondary
+            )
+
+            Spacer(modifier = Modifier.height(20.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(28.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFBF8))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(165.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Color.White)
+                        ) {
+                            when {
+                                familyPhotoUri != null -> {
+                                    AsyncImage(
+                                        model = familyPhotoUri,
+                                        contentDescription = "Poza selectata",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Crop
+                                    )
+
+                                    IconButton(
+                                        onClick = onRemovePhoto,
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(8.dp)
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(Color.White.copy(alpha = 0.92f))
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Default.Close,
+                                            contentDescription = "Sterge poza",
+                                            tint = TextPrimary
+                                        )
+                                    }
+                                }
+                                childDescription.isNotBlank() && (isGeneratingAi || generatedBitmap != null) -> {
+                                    PromptCard(
+                                        prompt = childDescription,
+                                        modifier = Modifier.fillMaxSize()
+                                    )
+                                }
+                                else -> {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.family_real),
+                                        contentDescription = "Exemplu poza",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Column(
+                            modifier = Modifier.width(44.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 34.dp, height = 28.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(Color(0xFFDCCFFD)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "AI",
+                                    color = PurpleSoft,
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.labelLarge
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Icon(
+                                imageVector = Icons.Default.ArrowForward,
+                                contentDescription = null,
+                                tint = PurpleSoft,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.width(10.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Color.White),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            // Folosim un helper pentru a forța Compose să vadă Bitmap-ul
+                            val bitmapToDisplay = remember(generatedBitmap) { generatedBitmap }
+
+                            when {
+                                bitmapToDisplay != null -> {
+                                    Image(
+                                        bitmap = generatedBitmap!!.asImageBitmap(),
+                                        contentDescription = "Imagine generata AI",
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clickable { showPreview = true },
+                                        contentScale = ContentScale.Crop
+                                    )
+                                }
+
+                                isGeneratingAi -> {
+                                    CircularProgressIndicator(color = PurpleSoft)
+                                }
+
+                                else -> {
+                                    Image(
+                                        painter = painterResource(id = R.drawable.family_ai),
+                                        contentDescription = "AI illustration",
+                                        modifier = Modifier.fillMaxSize(),
+                                        contentScale = ContentScale.Fit
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(24.dp))
+                            .background(Color(0xFFF8F2FD))
+                            .border(2.dp, Color(0xFFD6C4F3), RoundedCornerShape(24.dp))
+                            .clickable { onUploadClick() }
+                            .padding(vertical = 26.dp, horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Box(
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFE6D7FB)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    Icons.Default.CloudUpload,
+                                    null,
+                                    tint = PurpleSoft,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(12.dp))
+                            Text(
+                                "Upload photo",
+                                style = MaterialTheme.typography.headlineSmall,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                "Recommended: show their face clearly",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = TextSecondary
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Surface(
+                        onClick = { showTextGenerator = !showTextGenerator },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        color = Color(0xFFFFFAF4),
+                        border = BorderStroke(1.5.dp, Color(0xFFE9D6C8)),
+                        shadowElevation = 2.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFFFE8DA)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = Color(0xFFE0915B),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(12.dp))
+
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Generate with AI",
+                                    color = TextPrimary,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Skip photo and create a custom illustration",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodyMedium
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Box(
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .clip(CircleShape)
+                                    .background(Color(0xFFF7EBDD)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = if (showTextGenerator) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
+                                    contentDescription = null,
+                                    tint = Color(0xFFE0915B)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                AnimatedVisibility(visible = showTextGenerator) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 14.dp)
+                            .clickable { onUploadClick() }
+                            .background(Color(0xFFF8F2FD))
+                            .border(1.dp, Color(0xFFD6C4F3), RoundedCornerShape(24.dp))
+                            .padding(16.dp)
+                    ) {
+                        Text(
+                            text = "Describe your child",
+                            style = MaterialTheme.typography.titleLarge,
+                            color = TextPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        Text(
+                            text = "Add a few details to help AI create your child’s illustration.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = TextSecondary
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        OutlinedTextField(
+                            value = childDescription,
+                            onValueChange = onChildDescriptionChange,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(190.dp),
+                            shape = RoundedCornerShape(24.dp),
+                            placeholder = {
+                                Text(
+                                    text = "Example:\n\n• 5 year old boy\n• loves dinosaurs and football\n• brown eyes\n• chestnut hair\n• cheerful personality",
+                                    color = TextSecondary,
+                                    style = MaterialTheme.typography.bodyLarge
+                                )
+                            },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.Black,
+                                unfocusedTextColor = Color.Black,
+                                focusedContainerColor = Color(0xFFF5EFFC),
+                                unfocusedContainerColor = Color(0xFFF5EFFC),
+                                focusedBorderColor = PurpleSoft,
+                                unfocusedBorderColor = Color(0xFFD6C4F3)
+                            )
+                        )
+
+                        Spacer(modifier = Modifier.height(16.dp))
+
+                        Button(
+                            onClick = {
+                                onGenerateFromText(childDescription)
+                            },
+                            enabled = childDescription.isNotBlank(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(58.dp),
+                            shape = RoundedCornerShape(28.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color.Transparent,
+                                disabledContainerColor = Color.Transparent
+                            ),
+                            contentPadding = PaddingValues()
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        brush = if (childDescription.isNotBlank()) {
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    PurpleSoft,
+                                                    PurpleLight
+                                                )
+                                            )
+                                        } else {
+                                            Brush.horizontalGradient(
+                                                listOf(
+                                                    Color.LightGray,
+                                                    Color.Gray
+                                                )
+                                            )
+                                        },
+                                        shape = RoundedCornerShape(28.dp)
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center
+                                ) {
+
+                                    Icon(
+                                        imageVector = Icons.Default.AutoAwesome,
+                                        contentDescription = null,
+                                        tint = Color.White,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+
+                                    Spacer(modifier = Modifier.width(8.dp))
+
+                                    Text(
+                                        text = if (isGeneratingAi) "Generating..." else "Generate AI Image",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.titleMedium
+                                    )
+
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            generationError?.let {
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = it,
+                    color = Color.Red,
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            }
+            Spacer(modifier = Modifier.height(24.dp))
+
+            Button(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(26.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
+                contentPadding = PaddingValues()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            brush = Brush.horizontalGradient(
+                                listOf(
+                                    Color(0xFFB28AF5),
+                                    Color(0xFFD7A6F8)
+                                )
+                            ),
+                            shape = RoundedCornerShape(26.dp)
+                        )
+                        .padding(vertical = 18.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Continue",
+                        color = Color.White,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+            }
+        }
+    }
+
+    if (showPreview && generatedBitmap != null) {
+        Dialog(onDismissRequest = { showPreview = false }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(20.dp)
+            ) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.Center),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White)
+                ) {
+                    Image(
+                        bitmap = generatedBitmap!!.asImageBitmap(),
+                        contentDescription = null,
+                        modifier = Modifier.fillMaxWidth(),
+                        contentScale = ContentScale.Fit
+                    )
+                }
+
+                IconButton(
+                    onClick = { showPreview = false },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(8.dp)
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Close,
+                        contentDescription = "Close",
+                        tint = Color.Black
+                    )
+                }
+            }
+        }
+    }
+}
+            @Composable
+            private fun PromptCard(
+                prompt: String,
+                modifier: Modifier = Modifier
+            ) {
+                Card(
+                    modifier = modifier,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = Color(0xFFF4F0FF)
+                    ),
+                    border = BorderStroke(
+                        1.dp,
+                        Color(0xFFCBB8FF)
+                    )
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(12.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = PurpleSoft,
+                                    modifier = Modifier.size(18.dp)
+                                )
+
+                                Spacer(modifier = Modifier.width(6.dp))
+
+                                Text(
+                                    text = "From your description",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 12.sp,
+                                    color = TextPrimary
+                                )
+                            }
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Divider(
+                                color = Color(0xFFE3DAFA),
+                                thickness = 1.dp
+                            )
+
+                            Spacer(modifier = Modifier.height(10.dp))
+
+                            Text(
+                                text = if (prompt.length > 55) prompt.take(55) + "..." else prompt,
+                                fontSize = 11.sp,
+                                color = TextPrimary,
+                                lineHeight = 15.sp
+                            )
+                        }
+
+                        Text(
+                            text = "AI generated illustration",
+                            fontSize = 10.sp,
+                            color = PurpleSoft,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                }
+            }
+private fun saveBitmapToFile(context: Context, bitmap: Bitmap): String? {
+    return try {
+        val file = File(context.filesDir, "generated_child_profile.png")
+        FileOutputStream(file).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        file.absolutePath
+    } catch (e: Exception) {
+        null
+    }
+}
+
+
+
+
+

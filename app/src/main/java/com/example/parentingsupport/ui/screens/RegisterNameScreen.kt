@@ -11,6 +11,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -68,7 +69,7 @@ fun RegisterNameScreen(
             pushStringAnnotation(tag = "TERMS", annotation = termsUrl)
             pushStyle(
                 SpanStyle(
-                    color = androidx.compose.ui.graphics.Color(0xFF3F51B5),
+                    color = Color(0xFF3F51B5),
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 )
@@ -82,7 +83,7 @@ fun RegisterNameScreen(
             pushStringAnnotation(tag = "PRIVACY", annotation = privacyUrl)
             pushStyle(
                 SpanStyle(
-                    color = androidx.compose.ui.graphics.Color(0xFF3F51B5),
+                    color = Color(0xFF3F51B5),
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 )

@@ -1,5 +1,6 @@
 package com.example.parentingsupport.ui.screens
 
+import android.util.Patterns
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardOptions
@@ -11,6 +12,7 @@ import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.input.KeyboardType
@@ -43,7 +45,7 @@ fun RegisterEmailScreen(
     val password = state.password
 
     val emailValid = remember(email) {
-        android.util.Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
+        Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
     }
 
     val passRules = remember(password) {
@@ -257,7 +259,7 @@ private data class PasswordRules(
 
 @Composable
 private fun RuleLine(label: String, ok: Boolean) {
-    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = if (ok) "✓" else "•",
             color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant

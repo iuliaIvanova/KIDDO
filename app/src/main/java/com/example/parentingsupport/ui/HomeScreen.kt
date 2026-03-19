@@ -1,0 +1,699 @@
+package com.example.parentingsupport.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AutoStories
+import androidx.compose.material.icons.filled.Campaign
+import androidx.compose.material.icons.filled.ChildCare
+import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.Mood
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.RecordVoiceOver
+import androidx.compose.material.icons.filled.TipsAndUpdates
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavController
+import com.example.parentingsupport.data.UserPrefs
+import com.example.parentingsupport.navigation.Routes
+import com.example.parentingsupport.ui.components.BottomNavBar
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.*
+
+
+private val BeigeBackground = Color(0xFFF6F1E8)
+private val BeigeCard = Color(0xFFF9F5EE)
+private val BeigeInnerCard = Color(0xFFF4EEE5)
+
+private val PurpleSoft = Color(0xFF8E7AE6)
+private val PurpleLight = Color(0xFFB9A8F3)
+private val PurpleVeryLight = Color(0xFFEFE8FB)
+
+private val BlueCard = Color(0xFFD8E8FF)
+private val GreenCard = Color(0xFFDFF2E2)
+private val CoralCard = Color(0xFFFFD8D3)
+private val YellowCard = Color(0xFFFFE9B8)
+
+private val TextPrimary = Color(0xFF4C3F73)
+private val TextSecondary = Color(0xFF8B7FA9)
+private val SoftWhite = Color(0xFFFFFCF7)
+private val CardWhite = Color(0xFFFFFFFF)
+private val InnerBoxColor = Color(0xFFEEEBFF)
+private val PurpleButton = Color(0xFF9E8AF0)
+private val PurpleText = Color(0xFF402E7A)
+private val SubtitleText = Color(0xFF8E86B7)
+
+@Composable
+fun HomeScreen(navController: NavController) {
+    val context = LocalContext.current
+    val prefs = remember { UserPrefs(context) }
+    val scope = rememberCoroutineScope()
+
+    val email by prefs.email.collectAsState(initial = "")
+
+    Scaffold(
+        containerColor = Color.Transparent,
+        bottomBar = {
+            BottomNavBar(navController)
+        }
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(BeigeBackground)
+                .padding(innerPadding)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 16.dp)
+            ) {
+                SetupHeader(
+                    onAddProfile = {
+                        navController.navigate(Routes.CHILD_CREATE)
+                    }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                QuickActionsSection(
+                    onStoriesClick = { navController.navigate(Routes.STORIES) },
+                    onGamesClick = { navController.navigate(Routes.ACTIVITIES) },
+                    onCrisisClick = { navController.navigate(Routes.CRISIS) },
+                    onJournalClick = { navController.navigate(Routes.REPORTS) }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                SmartTipsCard()
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                TodaysPlanCard()
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                EmotionCheckCard()
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                StoryVoiceCard()
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                GrowthInsightsCard()
+
+                Spacer(modifier = Modifier.height(20.dp))
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            prefs.logout()
+                            navController.navigate(Routes.LOGIN) {
+                                popUpTo(Routes.HOME) { inclusive = true }
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = PurpleSoft,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(18.dp),
+                    contentPadding = PaddingValues(vertical = 14.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Logout,
+                        contentDescription = "Logout"
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Logout")
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+fun SetupHeader(
+    onAddProfile: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(4.dp),
+        colors = CardDefaults.cardColors(containerColor = CardWhite),
+        shape = RoundedCornerShape(32.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(24.dp)
+        ) {
+            Text(
+                text = "Good to see you 👋",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = PurpleText
+            )
+
+            Text(
+                text = "Set up your child's space in a few steps",
+                style = MaterialTheme.typography.bodyMedium,
+                color = SubtitleText,
+                modifier = Modifier.padding(top = 4.dp)
+            )
+
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // Cardul interior mov-albăstrui
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(28.dp))
+                    .background(InnerBoxColor)
+                    .padding(20.dp)
+            ) {
+                Column {
+                    Text(
+                        text = "Create your child’s profile",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = PurpleText
+                    )
+
+                    Text(
+                        text = "Personalize stories, activities and support.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SubtitleText,
+                        modifier = Modifier.padding(top = 4.dp, bottom = 20.dp)
+                    )
+
+                    // Rândul cu butonul dual
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(56.dp)
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.6f))
+                            .padding(4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        // Butonul "Add profile"
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(CircleShape)
+                                .background(PurpleButton)
+                                .clickable { onAddProfile() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "Add profile",
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+
+                        // Secțiunea "Loading"
+                        Row(
+                            modifier = Modifier
+                                .weight(1.5f)
+                                .fillMaxHeight(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center
+                        ) {
+                            // Punctele colorate (exact ca în poză)
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Dot(Color(0xFFB9A8F3))
+                                Dot(Color(0xFF87CEEB))
+                                Dot(Color(0xFFF5DEB3))
+                            }
+
+                            Spacer(modifier = Modifier.width(8.dp))
+
+                            Text(
+                                text = "Profile | Step 1 of 3",
+                                color = SubtitleText,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+@Composable
+private fun Dot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(6.dp)
+            .clip(CircleShape)
+            .background(color)
+    )
+}
+@Composable
+private fun ProfileSetupCard(
+    onAddProfile: () -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = BeigeInnerCard),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(22.dp)
+        ) {
+            Text(
+                text = "Create your child’s profile",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = TextPrimary
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = "Personalize stories, activities and support.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+
+                GradientButton(
+                    text = "Add profile",
+                    modifier = Modifier.weight(1f),
+                    onClick = onAddProfile
+                )
+
+                OutlineSoftButton(
+                    text = "+ Loading profile setup",
+                    modifier = Modifier.weight(1.2f)
+                )
+            }
+        }
+    }
+}
+
+
+
+@Composable
+private fun GradientButton(
+    text: String,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        modifier = modifier.height(54.dp),
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent
+        ),
+        contentPadding = PaddingValues()
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(PurpleSoft, PurpleLight)
+                    ),
+                    shape = RoundedCornerShape(50)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = Color.White,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+    }
+}
+
+@Composable
+private fun OutlineSoftButton(
+    text: String,
+    modifier: Modifier = Modifier
+) {
+    OutlinedButton(
+        onClick = { },
+        modifier = modifier.height(54.dp),
+        shape = RoundedCornerShape(50),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = PurpleVeryLight,
+            contentColor = TextPrimary
+        ),
+        border = BorderStroke(1.dp, PurpleLight)
+    ) {
+        Text(
+            text = text,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun QuickActionsSection(
+    onStoriesClick: () -> Unit,
+    onGamesClick: () -> Unit,
+    onCrisisClick: () -> Unit,
+    onJournalClick: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionCard(
+                modifier = Modifier.weight(1f),
+                title = "Stories\nfor My Child",
+                icon = Icons.Default.AutoStories,
+                backgroundColor = BlueCard,
+                onClick = onStoriesClick
+            )
+            ActionCard(
+                modifier = Modifier.weight(1f),
+                title = "Games\n& Activities",
+                icon = Icons.Default.ChildCare,
+                backgroundColor = GreenCard,
+                onClick = onGamesClick
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            ActionCard(
+                modifier = Modifier.weight(1f),
+                title = "Help\nMe Now",
+                icon = Icons.Default.Campaign,
+                backgroundColor = CoralCard,
+                onClick = onCrisisClick
+            )
+            ActionCard(
+                modifier = Modifier.weight(1f),
+                title = "Child\nJournal",
+                icon = Icons.Default.MenuBook,
+                backgroundColor = YellowCard,
+                onClick = onJournalClick
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActionCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    icon: ImageVector,
+    backgroundColor: Color,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = modifier
+            .height(110.dp)
+            .clickable { onClick() },
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = backgroundColor),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(16.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.6f)
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = title,
+                    tint = TextPrimary,
+                    modifier = Modifier.padding(10.dp)
+                )
+            }
+
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = TextPrimary
+            )
+        }
+    }
+}
+
+@Composable
+private fun SmartTipsCard() {
+    InfoCard(
+        title = "Smart Tips",
+        icon = Icons.Default.TipsAndUpdates,
+        iconTint = Color(0xFFE0AA2D)
+    ) {
+        Text(
+            text = "Story-based activities can help children build imagination and emotional connection.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextPrimary
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Text(
+            text = "Tap to see story ideas!",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun TodaysPlanCard() {
+    InfoCard(
+        title = "Today's Plan",
+        icon = Icons.Default.WbSunny,
+        iconTint = Color(0xFFF2B35B)
+    ) {
+        PlanItem("Creative Game", "🎨")
+        Spacer(modifier = Modifier.height(8.dp))
+        PlanItem("Outdoor Activity", "🌿")
+        Spacer(modifier = Modifier.height(8.dp))
+        PlanItem("Calm Activity", "🌙")
+    }
+}
+
+@Composable
+private fun EmotionCheckCard() {
+    InfoCard(
+        title = "Emotion Check",
+        icon = Icons.Default.Mood,
+        iconTint = Color(0xFFE89ABA)
+    ) {
+        Text(
+            text = "Analyze your child’s mood and get tailored support for difficult moments.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextPrimary
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = { },
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PurpleVeryLight,
+                contentColor = TextPrimary
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Analyze Mood")
+        }
+    }
+}
+
+@Composable
+private fun StoryVoiceCard() {
+    InfoCard(
+        title = "Story Voice",
+        icon = Icons.Default.RecordVoiceOver,
+        iconTint = Color(0xFFC49C7A)
+    ) {
+        Text(
+            text = "Record your voice so bedtime stories feel warm, familiar and personal.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextPrimary
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Button(
+            onClick = { },
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = PurpleVeryLight,
+                contentColor = TextPrimary
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Try it now")
+        }
+    }
+}
+
+@Composable
+private fun GrowthInsightsCard() {
+    InfoCard(
+        title = "Child Growth Insights",
+        icon = Icons.Default.Psychology,
+        iconTint = Color(0xFFE5BF71)
+    ) {
+        Text(
+            text = "AI insights will appear here after you add your child’s profile and begin using the app.",
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextPrimary
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(170.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(
+                    brush = Brush.verticalGradient(
+                        colors = listOf(
+                            Color(0xFFF7F0E7),
+                            Color(0xFFF0EAFB)
+                        )
+                    )
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = "📈✨",
+                style = MaterialTheme.typography.displayMedium
+            )
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "More personalized insights will appear as your child’s profile grows.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = TextSecondary,
+            fontWeight = FontWeight.Medium
+        )
+    }
+}
+
+@Composable
+private fun PlanItem(title: String, emoji: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = emoji,
+            style = MaterialTheme.typography.titleMedium
+        )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            color = TextPrimary
+        )
+    }
+}
+
+@Composable
+private fun InfoCard(
+    title: String,
+    icon: ImageVector,
+    iconTint: Color,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = SoftWhite),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(modifier = Modifier.padding(18.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = iconTint.copy(alpha = 0.18f)
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = title,
+                        tint = iconTint,
+                        modifier = Modifier.padding(10.dp)
+                    )
+                }
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            content()
+        }
+    }
+}
