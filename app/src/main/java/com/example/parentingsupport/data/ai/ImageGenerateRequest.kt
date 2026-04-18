@@ -1,5 +1,5 @@
 package com.example.parentingsupport.data.ai
 
-data class GenerateChildImageRequest(
+data class ImageGenerateRequest(
     val prompt: String
 )

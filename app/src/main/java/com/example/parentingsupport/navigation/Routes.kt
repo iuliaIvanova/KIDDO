@@ -12,12 +12,15 @@ object Routes {
     const val REGISTER_PROFILE = "register_profile"
     const val PARENT_HOME = "parent_home"
     const val CHILD_CREATE = "child_create"
-    const val CHILD_DETAILS = "child_details" // o să-i dăm id mai târziu
+    const val CHILD_DETAILS = "child_details"
     const val CRISIS = "crisis"
     const val STORIES = "stories"
+    const val GAMES = "games"
     const val ACTIVITIES = "activities"
     const val ROUTINES = "routines"
     const val REPORTS = "reports"
     const val PROFILE = "profile"
-
+    const val RECOMMENDATIONS = "recommendations"
+    const val ACTIVITY_SESSION = "activity_session"
+    const val ACTIVITY_COMPLETED = "activity_completed"
 }

@@ -62,6 +62,9 @@ import com.example.parentingsupport.navigation.Routes
 import com.example.parentingsupport.ui.components.BottomNavBar
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
+import coil.compose.AsyncImage
+import androidx.compose.ui.layout.ContentScale
+import androidx.navigation.compose.currentBackStackEntryAsState
 
 
 private val BeigeBackground = Color(0xFFF6F1E8)
@@ -93,7 +96,11 @@ fun HomeScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
 
     val email by prefs.email.collectAsState(initial = "")
+    val currentBackStackEntry by navController.currentBackStackEntryAsState()
 
+    val childName = currentBackStackEntry?.savedStateHandle?.get<String>("child_name")
+    val childDescription = currentBackStackEntry?.savedStateHandle?.get<String>("child_description")
+    val childImagePath = currentBackStackEntry?.savedStateHandle?.get<String>("child_image_path")
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
@@ -113,17 +120,37 @@ fun HomeScreen(navController: NavController) {
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 16.dp)
             ) {
-                SetupHeader(
-                    onAddProfile = {
-                        navController.navigate(Routes.CHILD_CREATE)
-                    }
-                )
+                if (!childName.isNullOrBlank() || !childImagePath.isNullOrBlank()) {
+                    ChildWelcomeCard(
+                        childName = childName,
+                        childDescription = childDescription,
+                        childImagePath = childImagePath,
+                        onClick = {
+                            navController.currentBackStackEntry?.savedStateHandle?.set(
+                                "edit_child_description",
+                                childDescription
+                            )
+                            navController.currentBackStackEntry?.savedStateHandle?.set(
+                                "open_child_step",
+                                1
+                            )
+                            navController.navigate(Routes.CHILD_CREATE)
+                        }
+                    )
+                } else {
+                    SetupHeader(
+                        onAddProfile = {
+                            navController.navigate(Routes.CHILD_CREATE)
+                        }
+                    )
+                }
 
-                Spacer(modifier = Modifier.height(16.dp))
+
+                    Spacer(modifier = Modifier.height(16.dp))
 
                 QuickActionsSection(
                     onStoriesClick = { navController.navigate(Routes.STORIES) },
-                    onGamesClick = { navController.navigate(Routes.ACTIVITIES) },
+                    onGamesClick = { navController.navigate(Routes.GAMES) },
                     onCrisisClick = { navController.navigate(Routes.CRISIS) },
                     onJournalClick = { navController.navigate(Routes.REPORTS) }
                 )
@@ -180,7 +207,121 @@ fun HomeScreen(navController: NavController) {
         }
     }
 }
+@Composable
+private fun ChildWelcomeCard(
+    childName: String?,
+    childDescription: String?,
+    childImagePath: String?,
+    onClick: () -> Unit
+) {
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF4EEFF)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Column(
+            modifier = Modifier.padding(18.dp)
+        ) {
+            Text(
+                text = "Welcome, ${childName ?: "little one"}! 👋",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                color = Color(0xFF4C3F73)
+            )
 
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = if (!childDescription.isNullOrBlank()) {
+                    childDescription.take(90) + if (childDescription.length > 90) "..." else ""
+                } else {
+                    "Your child’s magical world is ready."
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color(0xFF7A6D9A)
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFEAE1FF))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(190.dp)
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = "${childName ?: "Your child"}’s Story World",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF4C3F73)
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(Color(0xFFD9F3E4))
+                                .padding(horizontal = 14.dp, vertical = 12.dp)
+                        ) {
+                            Text(
+                                text = if (!childDescription.isNullOrBlank()) {
+                                    childDescription.take(45) + if (childDescription.length > 45) "..." else ""
+                                } else {
+                                    "A magical adventure begins"
+                                },
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = Color(0xFF3E6B5A),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.width(14.dp))
+
+                    if (!childImagePath.isNullOrBlank()) {
+                        AsyncImage(
+                            model = java.io.File(childImagePath),
+                            contentDescription = "Child generated image",
+                            modifier = Modifier
+                                .width(140.dp)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(24.dp)),
+                            contentScale = ContentScale.Crop
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .width(140.dp)
+                                .fillMaxHeight()
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(Color(0xFFE6DCF8)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = "🧒✨",
+                                style = MaterialTheme.typography.displaySmall
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
 @Composable
 fun SetupHeader(
     onAddProfile: () -> Unit

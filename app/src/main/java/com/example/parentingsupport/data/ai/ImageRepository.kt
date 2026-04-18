@@ -7,14 +7,14 @@ import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
 
-class GenerateResponse {
+class ImageRepository {
 
     suspend fun uploadImage(context: Context, imageFile: File): File? {
         return try {
             val requestFile = imageFile.asRequestBody("image/*".toMediaTypeOrNull())
             val body = MultipartBody.Part.createFormData("photo", imageFile.name, requestFile)
 
-            val response = RetrofitInstance.api.transformToCartoon(body)
+            val response = ImageRetrofitInstance.api.transformToCartoon(body)
 
             Log.d("AI_DEBUG", "Code: ${response.code()}")
             Log.d("AI_DEBUG", "Message: ${response.message()}")

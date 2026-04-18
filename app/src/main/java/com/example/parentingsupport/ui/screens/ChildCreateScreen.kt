@@ -34,7 +34,6 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
 import com.example.parentingsupport.R
-import com.example.parentingsupport.navigation.Routes
 import java.text.SimpleDateFormat
 import java.util.*
 import android.graphics.Bitmap
@@ -47,12 +46,12 @@ import java.io.File
 import java.io.FileOutputStream
 import okhttp3.MultipartBody
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import com.example.parentingsupport.data.ai.RetrofitInstance
+import com.example.parentingsupport.data.ai.ImageRetrofitInstance
 import okhttp3.RequestBody.Companion.asRequestBody
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.window.Dialog
-import com.example.parentingsupport.data.ai.GenerateChildImageRequest
+import com.example.parentingsupport.data.ai.ImageGenerateRequest
 import androidx.compose.ui.unit.sp
+import androidx.compose.runtime.LaunchedEffect
 
 
 private val WizardBg = Color(0xFFF6F1E8)
@@ -69,7 +68,10 @@ private val TextSecondary = Color(0xFF8B7FA9)
 fun ChildCreateScreen(navController: NavController) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var currentStep by remember { mutableIntStateOf(3) }
+    val previousEntry = navController.previousBackStackEntry
+    val editedDescription = previousEntry?.savedStateHandle?.get<String>("edit_child_description")
+    val openChildStep = previousEntry?.savedStateHandle?.get<Int>("open_child_step")
+    var currentStep by remember { mutableIntStateOf(1) }
 
     var childName by remember { mutableStateOf("") }
     var childAge by remember { mutableStateOf("") }
@@ -90,7 +92,7 @@ fun ChildCreateScreen(navController: NavController) {
     var childDescription by remember { mutableStateOf("") }
     // Păstrează URI-ul sau Bitmap-ul pozei pe care vrem să o vedem mare
     var fullScreenImageData by remember { mutableStateOf<Any?>(null) }
-
+    var stepTwoDescription by remember { mutableStateOf("") }
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -104,7 +106,7 @@ fun ChildCreateScreen(navController: NavController) {
             scope.launch {
                 try {
                     val multipartBody = uriToMultipart(context, uri)
-                    val response = RetrofitInstance.api.transformToCartoon(multipartBody)
+                    val response = ImageRetrofitInstance.api.transformToCartoon(multipartBody)
 
                     if (response.isSuccessful) {
                         // CITIREA DATELOR: Folosim .byteStream() pentru eficiență
@@ -115,8 +117,8 @@ fun ChildCreateScreen(navController: NavController) {
                             generatedBitmap = bitmap
                             generatedImagePath = saveBitmapToFile(context, bitmap)
                             generationError = null
-                        }else {
-                            generationError = "Eroare: Imaginea primită nu a putut fi procesată."
+                        } else {
+                            generationError = "Imaginea generată nu a putut fi procesată."
                         }
                     } else {
                         // EROARE SERVER: Citim ce zice OpenAI (ex: "No credit")
@@ -129,6 +131,15 @@ fun ChildCreateScreen(navController: NavController) {
                     isGeneratingAI = false
                 }
             }
+        }
+    }
+    LaunchedEffect(editedDescription, openChildStep) {
+        if (!editedDescription.isNullOrBlank()) {
+            childDescription = editedDescription
+        }
+
+        if (openChildStep != null) {
+            currentStep = openChildStep
         }
     }
 
@@ -183,9 +194,21 @@ fun ChildCreateScreen(navController: NavController) {
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 18.dp, vertical = 18.dp)
         ) {
-            TopStepBar(step = currentStep, onBack = {
-                if (currentStep == 1) navController.popBackStack() else currentStep -= 1
-            })
+            TopStepBar(
+                step = currentStep,
+                onBack = {
+                    if (currentStep == 1) {
+                        navController.popBackStack()
+                    } else {
+                        currentStep -= 1
+                    }
+                },
+                onNext = if (currentStep < 3) {
+                    { currentStep += 1 }
+                } else {
+                    null
+                }
+            )
 
             Spacer(modifier = Modifier.height(18.dp))
 
@@ -206,11 +229,16 @@ fun ChildCreateScreen(navController: NavController) {
                     siblingGender = siblingGender,
                     onSiblingGenderChange = { siblingGender = it },
                     onOpenSiblingCalendar = { showSiblingDatePicker = true },
+                    onBack = {
+                        navController.popBackStack()
+                    },
                     onContinue = { currentStep = 2 }
                 )
 
                 2 -> StepTwoContent(
                     selectedPreferences = selectedPreferences,
+                    customDescription = stepTwoDescription,
+                    onCustomDescriptionChange = { stepTwoDescription = it },
                     onTogglePreference = { pref ->
                         if (selectedPreferences.contains(pref)) selectedPreferences.remove(pref)
                         else selectedPreferences.add(pref)
@@ -244,56 +272,72 @@ fun ChildCreateScreen(navController: NavController) {
                         familyPhotoUri = null
                         isGeneratingAI = true
 
-
                         scope.launch {
                             try {
-                                val response = RetrofitInstance.api.generateChildImage(
-                                    GenerateChildImageRequest(prompt = prompt)
+                                val response = ImageRetrofitInstance.api.generateChildImage(
+                                    ImageGenerateRequest(prompt = prompt)
                                 )
 
                                 if (response.isSuccessful) {
-
                                     val inputStream = response.body()?.byteStream()
-
                                     val bitmap = BitmapFactory.decodeStream(inputStream)
 
                                     if (bitmap != null) {
                                         generatedBitmap = bitmap
+                                        generatedImagePath = saveBitmapToFile(context, bitmap)
                                         generationError = null
                                     } else {
-                                        generationError = "Imaginea generată nu a putut fi procesată."
+                                        generationError =
+                                            "Imaginea generată nu a putut fi procesată."
                                     }
-
                                 } else {
-
                                     val errorText =
-                                        response.errorBody()?.string()
-                                            ?: "Eroare necunoscută"
-
+                                        response.errorBody()?.string() ?: "Eroare necunoscută"
                                     generationError = "Eroare server: $errorText"
-
                                 }
 
                             } catch (e: Exception) {
-
-                                generationError =
-                                    "Eroare rețea: ${e.localizedMessage}"
-
+                                generationError = "Eroare rețea: ${e.localizedMessage}"
                             } finally {
-
                                 isGeneratingAI = false
-
                             }
                         }
                     },
-                    onContinue = {
-                        navController.currentBackStackEntry?.savedStateHandle?.set("child_name", childName)
-                        navController.currentBackStackEntry?.savedStateHandle?.set("child_description", childDescription)
-                        navController.currentBackStackEntry?.savedStateHandle?.set("child_image_path", generatedImagePath)
 
-                        navController.navigate(Routes.PARENT_HOME)
+                    onContinue = {
+                        val fallbackFromPreferences = if (selectedPreferences.isNotEmpty()) {
+                            "Îi plac ${selectedPreferences.joinToString(", ").lowercase()}."
+                        } else {
+                            "Spațiul personalizat al copilului este gata."
+                        }
+
+                        val finalDescription = when {
+                            stepTwoDescription.isNotBlank() -> stepTwoDescription
+                            childDescription.isNotBlank() -> childDescription
+                            else -> fallbackFromPreferences
+                        }
+
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            "child_name",
+                            childName
+                        )
+
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            "child_description",
+                            finalDescription
+                        )
+
+                        navController.previousBackStackEntry?.savedStateHandle?.set(
+                            "child_image_path",
+                            generatedImagePath
+                        )
+
+                        navController.popBackStack()
                     },
-                    onImageExpand = { data -> fullScreenImageData = data }
+
+                    onImageExpand = { data ->
+                        fullScreenImageData = data
+                    }
                 )
             }
         }
@@ -340,6 +384,7 @@ private fun StepOneContent(
     siblingGender: String,
     onSiblingGenderChange: (String) -> Unit,
     onOpenSiblingCalendar: () -> Unit,
+    onBack: () -> Unit,
     onContinue: () -> Unit
 ) {
     val isFirstChildValid = childName.isNotBlank() && childGender != "none" && childAge.isNotBlank()
@@ -557,7 +602,11 @@ private fun GenderButton(label: String, emoji: String, isSelected: Boolean, onCl
 }
 
 @Composable
-private fun TopStepBar(step: Int, onBack: () -> Unit) {
+private fun TopStepBar(
+    step: Int,
+    onBack: () -> Unit,
+    onNext: (() -> Unit)? = null
+) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
@@ -565,15 +614,42 @@ private fun TopStepBar(step: Int, onBack: () -> Unit) {
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.Default.ArrowBack, "Înapoi", tint = TextPrimary)
+                    Icon(
+                        Icons.Default.ArrowBack,
+                        contentDescription = "Înapoi",
+                        tint = TextPrimary
+                    )
                 }
-                Spacer(modifier = Modifier.width(4.dp))
-                Text("Pasul $step din 3", style = MaterialTheme.typography.titleMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "Pasul $step din 3",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.SemiBold
+                )
+                if (onNext != null) {
+                    IconButton(onClick = onNext) {
+                        Icon(
+                            Icons.Default.ArrowForward,
+                            contentDescription = "Înainte",
+                            tint = TextPrimary
+                        )
+                    }
+                } else {
+                    Spacer(modifier = Modifier.size(48.dp))
+                }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.Center
+            ) {
                 repeat(3) { index ->
                     val stepNumber = index + 1
                     val circleColor = when {
@@ -581,7 +657,13 @@ private fun TopStepBar(step: Int, onBack: () -> Unit) {
                         stepNumber < step -> PurpleLight
                         else -> Color(0xFFE0E0E0)
                     }
-                    Box(modifier = Modifier.padding(horizontal = 6.dp).size(10.dp).clip(CircleShape).background(circleColor))
+                    Box(
+                        modifier = Modifier
+                            .padding(horizontal = 6.dp)
+                            .size(10.dp)
+                            .clip(CircleShape)
+                            .background(circleColor)
+                    )
                 }
             }
         }
@@ -592,6 +674,8 @@ private fun TopStepBar(step: Int, onBack: () -> Unit) {
 @Composable
 private fun StepTwoContent(
     selectedPreferences: List<String>,
+    customDescription: String,
+    onCustomDescriptionChange: (String) -> Unit,
     onTogglePreference: (String) -> Unit,
     onContinue: () -> Unit
 ) {
@@ -600,8 +684,6 @@ private fun StepTwoContent(
         "Gătit" to "👨‍🍳", "Muzică" to "🎵", "Desen" to "🎨", "Povești" to "📚",
         "Super-eroi" to "🦸", "Mașini" to "🚗"
     )
-
-    var customDescription by remember { mutableStateOf("") }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -669,7 +751,7 @@ private fun StepTwoContent(
 
             OutlinedTextField(
                 value = customDescription,
-                onValueChange = { customDescription = it },
+                onValueChange = onCustomDescriptionChange,
                 placeholder = { Text("Ex: Se crede un mic Spider-Man și îi place să ajute pe toată lumea...", color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1236,76 +1318,75 @@ private fun StepThreeContent(
         }
     }
 }
-            @Composable
-            private fun PromptCard(
-                prompt: String,
-                modifier: Modifier = Modifier
-            ) {
-                Card(
-                    modifier = modifier,
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(
-                        containerColor = Color(0xFFF4F0FF)
-                    ),
-                    border = BorderStroke(
-                        1.dp,
-                        Color(0xFFCBB8FF)
-                    )
+@Composable
+private fun PromptCard(
+    prompt: String,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = Color(0xFFF4F0FF)
+        ),
+        border = BorderStroke(
+            1.dp,
+            Color(0xFFCBB8FF)
+        )
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(12.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(12.dp),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.AutoAwesome,
-                                    contentDescription = null,
-                                    tint = PurpleSoft,
-                                    modifier = Modifier.size(18.dp)
-                                )
+                    Icon(
+                        imageVector = Icons.Default.AutoAwesome,
+                        contentDescription = null,
+                        tint = PurpleSoft,
+                        modifier = Modifier.size(18.dp)
+                    )
 
-                                Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
 
-                                Text(
-                                    text = "From your description",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 12.sp,
-                                    color = TextPrimary
-                                )
-                            }
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Divider(
-                                color = Color(0xFFE3DAFA),
-                                thickness = 1.dp
-                            )
-
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Text(
-                                text = if (prompt.length > 55) prompt.take(55) + "..." else prompt,
-                                fontSize = 11.sp,
-                                color = TextPrimary,
-                                lineHeight = 15.sp
-                            )
-                        }
-
-                        Text(
-                            text = "AI generated illustration",
-                            fontSize = 10.sp,
-                            color = PurpleSoft,
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
-
+                    Text(
+                        text = "From your description",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 12.sp,
+                        color = TextPrimary
+                    )
                 }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Divider(
+                    color = Color(0xFFE3DAFA),
+                    thickness = 1.dp
+                )
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                Text(
+                    text = if (prompt.length > 55) prompt.take(55) + "..." else prompt,
+                    fontSize = 11.sp,
+                    color = TextPrimary,
+                    lineHeight = 15.sp
+                )
             }
+
+            Text(
+                text = "AI generated illustration",
+                fontSize = 10.sp,
+                color = PurpleSoft,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
 private fun saveBitmapToFile(context: Context, bitmap: Bitmap): String? {
     return try {
         val file = File(context.filesDir, "generated_child_profile.png")
