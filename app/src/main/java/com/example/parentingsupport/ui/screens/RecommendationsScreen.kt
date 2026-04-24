@@ -56,22 +56,9 @@ fun RecommendationsScreen(navController: NavController) {
     } catch (_: Exception) {
         arrayListOf()
     }
-
-    val gamesEntry = try {
-        navController.getBackStackEntry(Routes.GAMES)
-    } catch (_: Exception) {
-        null
-    }
-
-    val selectedGames: ArrayList<String> = try {
-        if (gamesEntry != null) {
-            gamesEntry.savedStateHandle.get<ArrayList<String>>("selected_games") ?: arrayListOf()
-        } else {
-            arrayListOf()
-        }
-    } catch (_: Exception) {
-        arrayListOf()
-    }
+    val selectedGames =
+        activitiesEntry?.savedStateHandle?.get<ArrayList<String>>("selected_games")
+            ?: arrayListOf()
 
     val recommendations = getRecommendedActivities(
         childAge = childAge,

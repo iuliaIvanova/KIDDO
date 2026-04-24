@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -54,12 +55,23 @@ private val HelpPurpleLight = Color(0xFFB9A8F3)
 private val HelpPinkCard = Color(0xFFF7DDE0)
 private val HelpLavenderBox = Color(0xFFECE2FF)
 private val HelpRedSoft = Color(0xFFE96D63)
-
 @Composable
-fun HelpMeNowScreen(
-    navController: NavController,
-    viewModel: CrisisViewModel = viewModel()
-) {
+fun HelpMeNowScreen(navController: NavController) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFFF8F3EC))
+            .padding(24.dp)
+    ) {
+        Text(
+            text = "Help Me Now works",
+            color = Color.Black
+        )
+    }
+}
+/*@Composable
+fun HelpMeNowScreen(navController: NavController) {
+    val viewModel: CrisisViewModel = viewModel()
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -147,7 +159,7 @@ fun HelpMeNowScreen(
 
         Spacer(modifier = Modifier.height(18.dp))
     }
-}
+}*/
 
 @Composable
 private fun TopBar(onBack: () -> Unit) {
@@ -521,7 +533,7 @@ private fun QuickTopicCard(
 ) {
     Card(
         modifier = modifier
-            .height(112.dp)
+            .heightIn(min = 128.dp)
             .clickable { onClick() },
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = background),
@@ -530,7 +542,7 @@ private fun QuickTopicCard(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(14.dp),
+                .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(

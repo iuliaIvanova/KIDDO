@@ -174,10 +174,28 @@ fun ActivitiesScreen(navController: NavController) {
 
             Button(
                 onClick = {
-                    navController.currentBackStackEntry?.savedStateHandle?.set(
-                        "selected_activities",
-                        ArrayList(selectedActivities)
-                    )
+                    val selectedGames =
+                        navController.previousBackStackEntry
+                            ?.savedStateHandle
+                            ?.get<ArrayList<String>>("selected_games")
+                            ?: arrayListOf()
+
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("selected_games", selectedGames)
+
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("selected_activities", ArrayList(selectedActivities))
+
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("child_name", childName)
+
+                    navController.currentBackStackEntry
+                        ?.savedStateHandle
+                        ?.set("child_age", childAge)
+
                     navController.navigate(Routes.RECOMMENDATIONS)
                 },
                 enabled = selectedActivities.isNotEmpty(),
@@ -191,7 +209,7 @@ fun ActivitiesScreen(navController: NavController) {
                     disabledContainerColor = Color.Transparent
                 ),
                 contentPadding = PaddingValues(0.dp)
-            ) {
+            ){
                 Box(
                     modifier = Modifier
                         .fillMaxSize()

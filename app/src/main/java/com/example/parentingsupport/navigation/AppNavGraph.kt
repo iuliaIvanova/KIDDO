@@ -38,13 +38,13 @@ fun AppNavGraph(navController: NavHostController) {
         composable(Routes.REGISTER_PROFILE) { RegisterProfileTypeScreen(navController) }
 
         composable(Routes.CHILD_CREATE) { ChildCreateScreen(navController) }
-        composable(Routes.CRISIS) { HelpMeNowScreen(navController) }
+        composable(Routes.CRISIS) {
+            HelpMeNowScreen(navController)
+        }
         composable(Routes.STORIES) { StoriesScreen(navController) }
         composable(Routes.GAMES) { GamesScreen(navController) }
         composable(Routes.ACTIVITIES) { ActivitiesScreen(navController) }
         composable(Routes.REPORTS) { ReportsScreen(navController) }
-        composable(Routes.RECOMMENDATIONS) { RecommendationsScreen(navController)
-
-        }
+        composable(Routes.RECOMMENDATIONS) { RecommendationsScreen(navController) }
     }
 }
