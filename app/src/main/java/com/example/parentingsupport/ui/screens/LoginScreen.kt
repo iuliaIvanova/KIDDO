@@ -32,8 +32,10 @@ fun LoginScreen(navController: NavController) {
     val scope = rememberCoroutineScope()
     val auth = remember { FirebaseAuth.getInstance() }
 
-    var email by remember { mutableStateOf("") }
+
+    var email by remember { mutableStateOf("ivanovaiulia062@gmail.com") }
     var password by remember { mutableStateOf("") }
+
     var passwordVisible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }
@@ -50,16 +52,15 @@ fun LoginScreen(navController: NavController) {
             modifier = Modifier.padding(bottom = 16.dp)
         )
 
-        // --- CÂMP EMAIL ---
         CenteredOutlinedTextField(
             value = email,
             onValueChange = { email = it; error = null },
             label = { Text("Email") },
             modifier = Modifier.fillMaxWidth(),
             enabled = !loading,
-            shape = RoundedCornerShape(12.dp)
-        )
+            shape = RoundedCornerShape(12.dp),
 
+        )
         Spacer(Modifier.height(16.dp))
 
         // --- CÂMP PAROLĂ ---
@@ -131,7 +132,7 @@ fun LoginScreen(navController: NavController) {
                         scope.launch {
                             prefs.login(e)
                             loading = false
-                            navController.navigate(Routes.PARENT_HOME){
+                            navController.navigate(Routes.HOME) {
                                 popUpTo(Routes.LOGIN) { inclusive = true }
                             }
                         }

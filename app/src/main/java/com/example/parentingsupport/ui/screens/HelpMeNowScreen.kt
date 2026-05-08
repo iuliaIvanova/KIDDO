@@ -42,9 +42,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
-import com.example.parentingsupport.ui.viewmodels.CrisisViewModel
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import com.example.parentingsupport.data.ai.CrisisRepository
 
 private val HelpBg = Color(0xFFF8F3EC)
 private val HelpCardWhite = Color(0xFFFFFCFA)
@@ -55,23 +60,18 @@ private val HelpPurpleLight = Color(0xFFB9A8F3)
 private val HelpPinkCard = Color(0xFFF7DDE0)
 private val HelpLavenderBox = Color(0xFFECE2FF)
 private val HelpRedSoft = Color(0xFFE96D63)
+
+
 @Composable
 fun HelpMeNowScreen(navController: NavController) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Color(0xFFF8F3EC))
-            .padding(24.dp)
-    ) {
-        Text(
-            text = "Help Me Now works",
-            color = Color.Black
-        )
-    }
-}
-/*@Composable
-fun HelpMeNowScreen(navController: NavController) {
-    val viewModel: CrisisViewModel = viewModel()
+
+    var message by remember { mutableStateOf("") }
+    var aiResponse by remember { mutableStateOf("") }
+    var isLoading by remember { mutableStateOf(false) }
+    var errorMessage by remember { mutableStateOf<String?>(null) }
+
+    val scope = rememberCoroutineScope()
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -116,40 +116,62 @@ fun HelpMeNowScreen(navController: NavController) {
         Spacer(modifier = Modifier.height(18.dp))
 
         InputSupportCard(
-            value = viewModel.message.value,
-            onValueChange = {
-                if (it.length <= 500) viewModel.message.value = it
+            value = message,
+            onValueChange = { newText ->
+                if (newText.length <= 500) {
+                    message = newText
+                }
             },
-            onSubmit = { viewModel.getHelpNow() },
-            isLoading = viewModel.isLoading.value
+            onSubmit = {
+                if (message.isBlank()) {
+                    errorMessage = "Please describe what is happening."
+                    return@InputSupportCard
+                }
+
+                isLoading = true
+                errorMessage = null
+                aiResponse = ""
+
+                scope.launch {
+                    try {
+                        val result = CrisisRepository().getHelp(message.trim())
+                        aiResponse = result
+                    } catch (e: Exception) {
+                        errorMessage = e.message ?: "Something went wrong."
+                    } finally {
+                        isLoading = false
+                    }
+                }
+            },
+            isLoading = isLoading
         )
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        if (viewModel.isLoading.value) {
+        if (isLoading) {
             ResponseCard(
                 text = "One moment... I'm preparing support for you 💛"
             )
             Spacer(modifier = Modifier.height(18.dp))
         }
 
-        viewModel.errorMessage.value?.let { error ->
+        errorMessage?.let { error ->
             ResponseCard(
                 text = "Something went wrong: $error"
             )
             Spacer(modifier = Modifier.height(18.dp))
         }
 
-        if (viewModel.aiResponse.value.isNotBlank()) {
+        if (aiResponse.isNotBlank()) {
             ResponseCard(
-                text = viewModel.aiResponse.value
+                text = aiResponse
             )
             Spacer(modifier = Modifier.height(18.dp))
         }
 
         QuickSupportSection(
             onTopicClick = { topic ->
-                viewModel.setQuickTopic(topic)
+                message = topic
             }
         )
 
@@ -159,7 +181,7 @@ fun HelpMeNowScreen(navController: NavController) {
 
         Spacer(modifier = Modifier.height(18.dp))
     }
-}*/
+}
 
 @Composable
 private fun TopBar(onBack: () -> Unit) {

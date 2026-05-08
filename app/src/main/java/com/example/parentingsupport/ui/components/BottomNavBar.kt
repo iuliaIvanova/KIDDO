@@ -50,9 +50,9 @@ fun BottomNavBar(navController: NavController) {
         )
 
         NavigationBarItem(
-            selected = currentRoute == Routes.REPORTS,
+            selected = currentRoute == Routes.JOURNAL,
             onClick = {
-                navController.navigate(Routes.REPORTS) {
+                navController.navigate(Routes.JOURNAL) {
                     popUpTo(navController.graph.startDestinationId)
                     launchSingleTop = true
                 }

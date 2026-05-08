@@ -152,7 +152,7 @@ fun HomeScreen(navController: NavController) {
                     onStoriesClick = { navController.navigate(Routes.STORIES) },
                     onGamesClick = { navController.navigate(Routes.GAMES) },
                     onCrisisClick = { navController.navigate(Routes.CRISIS) },
-                    onJournalClick = { navController.navigate(Routes.REPORTS) }
+                    onJournalClick = { navController.navigate(Routes.JOURNAL) }
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
