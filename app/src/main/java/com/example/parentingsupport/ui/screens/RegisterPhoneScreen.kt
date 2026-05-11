@@ -6,8 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.KeyboardArrowDown
@@ -28,21 +31,10 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.parentingsupport.data.countries
+import com.example.parentingsupport.model.Country
 import com.example.parentingsupport.navigation.Routes
 import com.example.parentingsupport.util.iso2ToFlagEmoji
 import com.example.parentingsupport.viewmodel.RegisterViewModel
-import com.example.parentingsupport.model.Country
-import androidx.compose.foundation.lazy.items
-import android.app.Activity
-import android.content.Context
-import android.content.ContextWrapper
-import androidx.compose.ui.platform.LocalContext
-import com.google.firebase.FirebaseException
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.PhoneAuthCredential
-import com.google.firebase.auth.PhoneAuthOptions
-import com.google.firebase.auth.PhoneAuthProvider
-import java.util.concurrent.TimeUnit
 
 private val RegisterBgTop = Color(0xFFFFFAFF)
 private val RegisterBgBottom = Color(0xFFF2E9FF)
@@ -61,12 +53,6 @@ fun RegisterPhoneScreen(
     vm: RegisterViewModel = viewModel()
 ) {
     val state by vm.uiState.collectAsState()
-
-    val context = LocalContext.current
-    val auth = remember { FirebaseAuth.getInstance() }
-
-    var sendingCode by remember { mutableStateOf(false) }
-    var smsError by remember { mutableStateOf<String?>(null) }
 
     var showPrefixSheet by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -89,17 +75,6 @@ fun RegisterPhoneScreen(
     var triedContinue by remember { mutableStateOf(false) }
     val phoneError = vm.phoneError()
     val isValid = vm.isPhoneValid()
-
-    if (smsError != null) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Text(
-            text = smsError!!,
-            color = Color(0xFFD32F2F),
-            fontSize = 14.sp,
-            fontWeight = FontWeight.Medium
-        )
-    }
 
     val buttonAlpha by animateFloatAsState(
         targetValue = if (isValid) 1f else 0.55f,
@@ -130,137 +105,117 @@ fun RegisterPhoneScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.Start
+                .padding(horizontal = 24.dp)
         ) {
-            Spacer(modifier = Modifier.height(12.dp))
-
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(44.dp)
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.Start
             ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Back",
-                    tint = RegisterText,
-                    modifier = Modifier.size(26.dp)
-                )
-            }
-
-            Spacer(modifier = Modifier.height(28.dp))
-
-            RegisterPhoneProgressBar(
-                currentStep = step,
-                totalSteps = totalSteps
-            )
-
-            Spacer(modifier = Modifier.height(58.dp))
-
-            Text(
-                text = "Phone number",
-                color = RegisterText,
-                fontSize = 25.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Enter your phone number so we can keep your account secure.",
-                color = RegisterMuted,
-                fontSize = 15.sp,
-                lineHeight = 21.sp
-            )
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
-            ) {
-                PrefixSelector(
-                    prefix = state.phonePrefix,
-                    onClick = { showPrefixSheet = true }
-                )
-
-                Spacer(modifier = Modifier.width(12.dp))
-
-                PhoneInputField(
-                    value = state.phoneNumber,
-                    onValueChange = {
-                        vm.setPhoneNumber(it)
-                        if (triedContinue) triedContinue = false
-                    },
-                    isError = triedContinue && phoneError != null
-                )
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            SmsInfoCard()
-
-            if (triedContinue && phoneError != null) {
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = phoneError,
-                    color = Color(0xFFD32F2F),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
+                IconButton(
+                    onClick = { navController.popBackStack() },
+                    modifier = Modifier.size(44.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ArrowBack,
+                        contentDescription = "Back",
+                        tint = RegisterText,
+                        modifier = Modifier.size(26.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                RegisterPhoneProgressBar(
+                    currentStep = step,
+                    totalSteps = totalSteps
                 )
+
+                Spacer(modifier = Modifier.height(58.dp))
+
+                Text(
+                    text = "Phone number",
+                    color = RegisterText,
+                    fontSize = 25.sp,
+                    fontWeight = FontWeight.ExtraBold
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = "Enter your phone number so we can save it to your profile.",
+                    color = RegisterMuted,
+                    fontSize = 15.sp,
+                    lineHeight = 21.sp
+                )
+
+                Spacer(modifier = Modifier.height(32.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top
+                ) {
+                    PrefixSelector(
+                        prefix = state.phonePrefix,
+                        onClick = {
+                            vm.clearError()
+                            showPrefixSheet = true
+                        }
+                    )
+
+                    Spacer(modifier = Modifier.width(12.dp))
+
+                    PhoneInputField(
+                        value = state.phoneNumber,
+                        onValueChange = {
+                            vm.clearError()
+                            vm.setPhoneNumber(it)
+
+                            if (triedContinue) {
+                                triedContinue = false
+                            }
+                        },
+                        isError = triedContinue && phoneError != null
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                PhoneInfoCard()
+
+                if (triedContinue && phoneError != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Text(
+                        text = phoneError,
+                        color = Color(0xFFD32F2F),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
             }
 
-            Spacer(modifier = Modifier.weight(1f))
-
             RegisterPhoneGradientButton(
-                text = if (sendingCode) "Sending code..." else "Continue",
+                text = "Continue",
                 alpha = buttonAlpha,
                 scale = buttonScale,
+                enabled = true,
                 onClick = {
                     triedContinue = true
-                    if (isValid) {
-                        sendingCode = true
-                        smsError = null
 
-                        val fullPhoneNumber = state.phonePrefix + state.phoneNumber
+                    if (!isValid) return@RegisterPhoneGradientButton
 
-                        val callbacks = object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
-                            override fun onVerificationCompleted(credential: PhoneAuthCredential) {
-                                sendingCode = false
-                            }
-
-                            override fun onVerificationFailed(e: FirebaseException) {
-                                sendingCode = false
-                                smsError = e.message ?: "Could not send verification code."
-                            }
-
-                            override fun onCodeSent(
-                                verificationId: String,
-                                token: PhoneAuthProvider.ForceResendingToken
-                            ) {
-                                sendingCode = false
-
-                                navController.currentBackStackEntry
-                                    ?.savedStateHandle
-                                    ?.set("verificationId", verificationId)
-
-                                navController.navigate(Routes.REGISTER_OTP)
-                            }
-                        }
-
-                        val options = PhoneAuthOptions.newBuilder(auth)
-                            .setPhoneNumber(fullPhoneNumber)
-                            .setTimeout(60L, TimeUnit.SECONDS)
-                            .setActivity(context.findActivity())
-                            .setCallbacks(callbacks)
-                            .build()
-
-                        PhoneAuthProvider.verifyPhoneNumber(options)
-                    }
+                    vm.clearError()
+                    navController.navigate(Routes.REGISTER_EMAIL)
                 }
             )
 
-            Spacer(modifier = Modifier.height(34.dp))
+            Spacer(modifier = Modifier.height(24.dp))
         }
     }
 
@@ -272,9 +227,15 @@ fun RegisterPhoneScreen(
             countriesList = filteredCountries,
             onDismiss = { showPrefixSheet = false },
             onSelectCountry = { country ->
+                vm.clearError()
                 vm.setPhonePrefix(country.dialCode)
+
                 query = ""
                 showPrefixSheet = false
+
+                if (triedContinue) {
+                    triedContinue = false
+                }
             }
         )
     }
@@ -350,7 +311,9 @@ private fun PhoneInputField(
 ) {
     OutlinedTextField(
         value = value,
-        onValueChange = onValueChange,
+        onValueChange = { newValue ->
+            onValueChange(newValue.filter { it.isDigit() })
+        },
         modifier = Modifier
             .height(64.dp)
             .fillMaxWidth()
@@ -405,7 +368,7 @@ private fun PhoneInputField(
 }
 
 @Composable
-private fun SmsInfoCard() {
+private fun PhoneInfoCard() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -413,7 +376,7 @@ private fun SmsInfoCard() {
         border = BorderStroke(1.dp, RegisterBorder)
     ) {
         Text(
-            text = "You will receive a short verification code by SMS.",
+            text = "Your phone number will be saved securely in your profile.",
             color = RegisterMuted,
             fontSize = 14.sp,
             lineHeight = 20.sp,
@@ -497,8 +460,7 @@ private fun CountryPrefixBottomSheet(
                         color = Color(0xFFFAF8FF),
                         border = BorderStroke(1.dp, RegisterBorder),
                         shadowElevation = 2.dp
-                    )
-                    {
+                    ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -587,11 +549,12 @@ private fun RegisterPhoneGradientButton(
     text: String,
     alpha: Float,
     scale: Float,
+    enabled: Boolean,
     onClick: () -> Unit
 ) {
     Button(
         onClick = onClick,
-        enabled = true,
+        enabled = enabled,
         modifier = Modifier
             .fillMaxWidth()
             .height(58.dp),
@@ -629,12 +592,5 @@ private fun RegisterPhoneGradientButton(
                 }
             )
         }
-    }
-}
-private tailrec fun Context.findActivity(): Activity {
-    return when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.findActivity()
-        else -> error("Activity not found.")
     }
 }

@@ -2,11 +2,17 @@ package com.example.parentingsupport.ui.screens
 
 import android.util.Patterns
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.*
@@ -14,17 +20,26 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.parentingsupport.navigation.Routes
 import com.example.parentingsupport.viewmodel.RegisterViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val BeigeBackground = Color(0xFFFBF7FF)
+private val PurpleSoft = Color(0xFF8E6AF7)
+private val PurpleStrong = Color(0xFF5E35E8)
+private val PurpleLight = Color(0xFFEFE7FF)
+private val TextDark = Color(0xFF191336)
+private val TextMuted = Color(0xFF82789E)
+
 @Composable
 fun RegisterEmailScreen(
     navController: NavController,
@@ -32,259 +47,353 @@ fun RegisterEmailScreen(
 ) {
     val state by vm.uiState.collectAsState()
 
-    // Progress
     val step = 3
     val totalSteps = 3
-    val progress = step.toFloat() / totalSteps.toFloat()
 
-    // Local UI
     var triedContinue by remember { mutableStateOf(false) }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    val email = state.email
-    val password = state.password
+    val emailValid = Patterns.EMAIL_ADDRESS.matcher(state.email.trim()).matches()
+    val passwordValid = state.password.length >= 8
 
-    val emailValid = remember(email) {
-        Patterns.EMAIL_ADDRESS.matcher(email.trim()).matches()
-    }
-
-    val passRules = remember(password) {
-        PasswordRules(
-            minLen = password.length >= 8,
-            hasDigit = password.any { it.isDigit() },
-            hasUpper = password.any { it.isUpperCase() },
-            hasLower = password.any { it.isLowerCase() },
-            hasSymbol = password.any { !it.isLetterOrDigit() }
-        )
-    }
-
-    val strength = remember(password, passRules) {
-        passRules.strength(password)
-    }
-
-    val canContinue = emailValid && passRules.minLen
+    val canContinue = emailValid && passwordValid && !state.isLoading
 
     val buttonAlpha by animateFloatAsState(
         targetValue = if (canContinue) 1f else 0.45f,
-        label = "btnAlpha"
-    )
-    val buttonScale by animateFloatAsState(
-        targetValue = if (canContinue) 1f else 0.98f,
-        label = "btnScale"
+        label = "buttonAlpha"
     )
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(
-                        onClick = { navController.popBackStack() },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
-            )
-        }
-    ) { padding ->
+    val buttonScale by animateFloatAsState(
+        targetValue = if (canContinue) 1f else 0.98f,
+        label = "buttonScale"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(BeigeBackground)
+    ) {
+        Box(
+            modifier = Modifier
+                .size(170.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 55.dp, y = (-45).dp)
+                .background(Color(0xFFE2D2FF), CircleShape)
+        )
+
+        Box(
+            modifier = Modifier
+                .size(150.dp)
+                .align(Alignment.BottomEnd)
+                .offset(x = 55.dp, y = 55.dp)
+                .background(Color(0xFFEFE4FF), CircleShape)
+        )
 
         Column(
             modifier = Modifier
-                .padding(padding)
-                .padding(horizontal = 16.dp)
                 .fillMaxSize()
+                .padding(horizontal = 32.dp)
+                .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = TextDark
+                )
+            }
 
-            Spacer(Modifier.height(8.dp))
-
-            Text(
-                text = "Pasul $step din $totalSteps",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(8.dp))
-
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-            )
-
-            Spacer(Modifier.height(18.dp))
-
-            Text("Email și parolă", style = MaterialTheme.typography.headlineSmall)
-
-            Spacer(Modifier.height(6.dp))
+            Spacer(Modifier.height(24.dp))
 
             Text(
-                "Ca să poți recupera contul dacă uiți parola, introdu emailul tău și parola de acces.",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            Spacer(Modifier.height(16.dp))
-
-            // EMAIL
-            OutlinedTextField(
-                value = email,
-                onValueChange = { vm.setEmail(it); if (triedContinue) triedContinue = false },
-                label = { Text("Email") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
-                modifier = Modifier.fillMaxWidth(),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                isError = triedContinue && !emailValid,
-
+                text = "Step $step of $totalSteps",
+                color = TextDark,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
             )
 
             Spacer(Modifier.height(12.dp))
 
-            // PASSWORD
-            OutlinedTextField(
-                value = password,
-                onValueChange = { vm.setPassword(it); if (triedContinue) triedContinue = false },
-                label = { Text("Parola") },
-                singleLine = true,
-                shape = RoundedCornerShape(12.dp),
+            Row(
                 modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                repeat(totalSteps) { index ->
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(5.dp)
+                            .background(
+                                color = if (index < step) PurpleSoft else Color(0xFFE7DFF2),
+                                shape = RoundedCornerShape(100.dp)
+                            )
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(56.dp))
+
+            Text(
+                text = "Secure your account",
+                color = TextDark,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                text = "Add your email and create a strong password to finish your account.",
+                color = TextMuted,
+                fontSize = 15.sp,
+                lineHeight = 20.sp
+            )
+
+            Spacer(Modifier.height(32.dp))
+
+            PremiumInputField(
+                value = state.email,
+                onValueChange = {
+                    vm.setEmail(it)
+                    triedContinue = false
+                },
+                placeholder = "Email address",
+                leadingIcon = {
+                    Icon(Icons.Default.Email, contentDescription = null, tint = PurpleSoft)
+                },
+                keyboardType = KeyboardType.Email,
+                isError = triedContinue && !emailValid
+            )
+
+            if (triedContinue && !emailValid) {
+                ErrorText("Please enter a valid email address.")
+            }
+
+            Spacer(Modifier.height(18.dp))
+
+            PremiumInputField(
+                value = state.password,
+                onValueChange = {
+                    vm.setPassword(it)
+                    triedContinue = false
+                },
+                placeholder = "Password",
+                leadingIcon = {
+                    Icon(Icons.Default.Lock, contentDescription = null, tint = PurpleSoft)
+                },
+                keyboardType = KeyboardType.Password,
                 visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
                 trailingIcon = {
                     IconButton(onClick = { passwordVisible = !passwordVisible }) {
                         Icon(
-                            imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
-                            contentDescription = "Toggle password"
+                            imageVector = if (passwordVisible) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                            contentDescription = null,
+                            tint = TextMuted
                         )
                     }
                 },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                isError = triedContinue && !passRules.minLen,
-                supportingText = {
-                    val msg = if (triedContinue && !passRules.minLen)
-                        "Parola trebuie să aibă minim 8 caractere."
-                    else "Minim 8 caractere. Recomandat: literă mare + cifră."
-                    Text(
-                        msg,
-                        color = if (triedContinue && !passRules.minLen)
-                            MaterialTheme.colorScheme.error
-                        else
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+                isError = triedContinue && !passwordValid
             )
 
-            Spacer(Modifier.height(12.dp))
-
-
-            if (strength != null) {
-                StrengthRow(strength = strength)
+            if (triedContinue && !passwordValid) {
+                ErrorText("Password must have at least 8 characters.")
             }
 
-            Spacer(Modifier.height(8.dp))
-
-            // Checklist (compact, modern)
-
-
             Spacer(Modifier.height(18.dp))
+
+            PasswordInfoCard(password = state.password)
+
+            if (state.errorMessage != null) {
+                Spacer(Modifier.height(14.dp))
+                ErrorText(state.errorMessage!!)
+            }
+
+            Spacer(Modifier.weight(1f))
 
             Button(
                 onClick = {
                     triedContinue = true
+
                     if (canContinue) {
-                        navController.navigate(Routes.HOME) {
-                            popUpTo(Routes.LOGIN) { inclusive = true }
-                        }
+                        vm.registerUser(
+                            onSuccess = {
+                                navController.navigate(Routes.HOME) {
+                                    popUpTo(Routes.LOGIN) { inclusive = true }
+                                }
+                            }
+                        )
                     }
                 },
+                enabled = !state.isLoading,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                enabled = true
-            ) {
-                Text(
-                    text = "Următorul pas",
-                    modifier = Modifier.graphicsLayer {
+                    .height(58.dp)
+                    .graphicsLayer {
                         alpha = buttonAlpha
                         scaleX = buttonScale
                         scaleY = buttonScale
+                    },
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Color.Transparent
+                ),
+                contentPadding = PaddingValues()
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xFFA27BFF), PurpleStrong)
+                            ),
+                            RoundedCornerShape(18.dp)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (state.isLoading) {
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            strokeWidth = 2.dp,
+                            modifier = Modifier.size(24.dp)
+                        )
+                    } else {
+                        Text(
+                            text = "Create account",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold
+                        )
                     }
-                )
+                }
             }
 
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(38.dp))
         }
     }
 }
 
-/* ---------------- Helpers ---------------- */
-
-private data class PasswordRules(
-    val minLen: Boolean,
-    val hasDigit: Boolean,
-    val hasUpper: Boolean,
-    val hasLower: Boolean,
-    val hasSymbol: Boolean
+@Composable
+private fun PremiumInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    leadingIcon: @Composable () -> Unit,
+    keyboardType: KeyboardType,
+    visualTransformation: VisualTransformation = VisualTransformation.None,
+    trailingIcon: @Composable (() -> Unit)? = null,
+    isError: Boolean = false
 ) {
-    fun score(): Int = listOf(minLen, hasDigit, hasUpper, hasLower, hasSymbol).count { it }
-    fun strength(password: String): String? {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = true,
+        placeholder = {
+            Text(
+                text = placeholder,
+                color = TextMuted,
+                fontSize = 14.sp,
+                fontWeight = FontWeight.Medium
+            )
+        },
+        leadingIcon = leadingIcon,
+        trailingIcon = trailingIcon,
+        visualTransformation = visualTransformation,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        isError = isError,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(58.dp)
+            .shadow(
+                elevation = 8.dp,
+                shape = RoundedCornerShape(18.dp),
+                ambientColor = Color(0x1A8E6AF7),
+                spotColor = Color(0x1A8E6AF7)
+            ),
+        shape = RoundedCornerShape(18.dp),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedContainerColor = Color.White,
+            unfocusedContainerColor = Color.White,
+            errorContainerColor = Color.White,
 
-        if (password.isBlank()) return null
+            focusedBorderColor = PurpleSoft,
+            unfocusedBorderColor = Color(0xFFE4D7FF),
+            errorBorderColor = MaterialTheme.colorScheme.error,
 
-        return when (score()) {
-            0, 1, 2 -> "Slabă"
-            3, 4 -> "Ok"
-            else -> "Puternică"
-        }
-    }
+            focusedTextColor = Color(0xFF1C1635),
+            unfocusedTextColor = Color(0xFF1C1635),
 
-    @Composable
-    private fun StrengthRow(strength: String?) {
-        if (strength == null) return
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text("Puterea parolei", style = MaterialTheme.typography.bodyMedium)
-            Text(strength, style = MaterialTheme.typography.bodyMedium)
-        }
-    }
-}
+            focusedPlaceholderColor = TextMuted,
+            unfocusedPlaceholderColor = TextMuted,
 
+            focusedLeadingIconColor = PurpleSoft,
+            unfocusedLeadingIconColor = PurpleSoft,
 
-
-@Composable
-private fun RuleLine(label: String, ok: Boolean) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(
-            text = if (ok) "✓" else "•",
-            color = if (ok) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+            cursorColor = PurpleSoft
         )
-        Spacer(Modifier.width(8.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
+    )
 }
+
 @Composable
-private fun StrengthRow(strength: String) {
-    Row(
+private fun PasswordInfoCard(password: String) {
+    val hasMin = password.length >= 8
+    val hasDigit = password.any { it.isDigit() }
+    val hasUpper = password.any { it.isUpperCase() }
+
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.92f)),
+        border = BorderStroke(1.dp, Color(0xFFE4D7FF))
     ) {
-        Text("Puterea parolei", style = MaterialTheme.typography.bodyMedium)
+        Column(
+            modifier = Modifier.padding(18.dp, vertical = 14.dp),
+            Arrangement.spacedBy(8.dp)
+        ) {
+            Text(
+                text = "Password strength",
+                color = TextDark,
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp
+            )
+
+            RuleLine("At least 8 characters", hasMin)
+            RuleLine("Contains a number", hasDigit)
+            RuleLine("Contains an uppercase letter", hasUpper)
+        }
+    }
+}
+
+@Composable
+private fun RuleLine(text: String, checked: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(
+            imageVector = Icons.Default.CheckCircle,
+            contentDescription = null,
+            tint = if (checked) PurpleSoft else Color(0xFFD8CFF0),
+            modifier = Modifier.size(18.dp)
+        )
+
+        Spacer(Modifier.width(10.dp))
+
         Text(
-            strength,
-            style = MaterialTheme.typography.bodyMedium,
-            color = when (strength) {
-                "Slabă" -> MaterialTheme.colorScheme.error
-                "Ok" -> MaterialTheme.colorScheme.tertiary
-                else -> MaterialTheme.colorScheme.primary
-            }
+            text = text,
+            color = if (checked) TextDark else TextMuted,
+            fontSize = 13.sp,
+            fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal
         )
     }
+}
+
+@Composable
+private fun ErrorText(text: String) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.error,
+        fontSize = 12.sp,
+        modifier = Modifier.padding(top = 6.dp, start = 6.dp)
+    )
 }

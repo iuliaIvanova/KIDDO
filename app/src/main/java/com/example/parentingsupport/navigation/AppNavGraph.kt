@@ -29,7 +29,7 @@ import com.example.parentingsupport.ui.screens.RegisterOtpScreen
 fun AppNavGraph(navController: NavHostController) {
     NavHost(
         navController = navController,
-        startDestination = Routes.WELCOME
+        startDestination = Routes.HOME
     ) {
         composable(Routes.WELCOME) { WelcomeScreen(navController) }
         composable(Routes.LOGIN) { LoginScreen(navController) }
@@ -38,7 +38,18 @@ fun AppNavGraph(navController: NavHostController) {
         composable(Routes.RESET_PASSWORD) { ResetPasswordScreen(navController) }
         composable(Routes.REGISTER_NAME) { RegisterNameScreen(navController) }
         composable(Routes.REGISTER_PHONE) { RegisterPhoneScreen(navController) }
-        composable(Routes.REGISTER_OTP) { RegisterOtpScreen(navController) }
+        composable(
+            "${Routes.REGISTER_OTP}/{phone}"
+        ) { backStackEntry ->
+
+            val phone =
+                backStackEntry.arguments?.getString("phone") ?: ""
+
+            RegisterOtpScreen(
+                navController = navController,
+                phoneNumber = phone
+            )
+        }
         composable(Routes.REGISTER_EMAIL) { RegisterEmailScreen(navController) }
 
         composable(Routes.CHILD_CREATE) { ChildCreateScreen(navController) }

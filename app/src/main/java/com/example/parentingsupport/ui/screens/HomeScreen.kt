@@ -29,8 +29,6 @@ import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.Mood
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.RecordVoiceOver
-import androidx.compose.material.icons.filled.TipsAndUpdates
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -65,7 +63,18 @@ import androidx.compose.foundation.layout.*
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
 import androidx.navigation.compose.currentBackStackEntryAsState
-
+import com.example.parentingsupport.ui.components.SmartInsightCard
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import com.example.parentingsupport.R
+import androidx.compose.foundation.horizontalScroll
 
 private val BeigeBackground = Color(0xFFF6F1E8)
 private val BeigeCard = Color(0xFFF9F5EE)
@@ -98,6 +107,30 @@ fun HomeScreen(navController: NavController) {
     val email by prefs.email.collectAsState(initial = "")
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
 
+    var parentName by remember { mutableStateOf("Parent") }
+    var childAge by remember { mutableStateOf<Int?>(null) }
+
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        val db = FirebaseFirestore.getInstance()
+
+        db.collection("users")
+            .document(uid)
+            .get()
+            .addOnSuccessListener { doc ->
+                parentName = doc.getString("firstName") ?: "Parent"
+            }
+
+        db.collection("users")
+            .document(uid)
+            .collection("children")
+            .limit(1)
+            .get()
+            .addOnSuccessListener { result ->
+                val childDoc = result.documents.firstOrNull()
+                childAge = childDoc?.getLong("age")?.toInt()
+            }
+    }
     val childName = currentBackStackEntry?.savedStateHandle?.get<String>("child_name")
     val childDescription = currentBackStackEntry?.savedStateHandle?.get<String>("child_description")
     val childImagePath = currentBackStackEntry?.savedStateHandle?.get<String>("child_image_path")
@@ -157,7 +190,11 @@ fun HomeScreen(navController: NavController) {
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                SmartTipsCard()
+                SmartTipsCard(
+                    navController = navController,
+                    parentName = parentName,
+                    childAge = childAge
+                )
 
                 Spacer(modifier = Modifier.height(16.dp))
 
@@ -636,43 +673,248 @@ private fun ActionCard(
 }
 
 @Composable
-private fun SmartTipsCard() {
-    InfoCard(
-        title = "Smart Tips",
-        icon = Icons.Default.TipsAndUpdates,
-        iconTint = Color(0xFFE0AA2D)
-    ) {
-        Text(
-            text = "Story-based activities can help children build imagination and emotional connection.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = TextPrimary
-        )
+private fun SmartTipsCard(
+    navController: NavController,
+    parentName: String,
+    childAge: Int?
+) {
 
-        Spacer(modifier = Modifier.height(10.dp))
-
-        Text(
-            text = "Tap to see story ideas!",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-            fontWeight = FontWeight.Medium
-        )
-    }
+    SmartInsightCard(
+        parentName = parentName,
+        childAge = childAge,
+        onClick = {
+            navController.navigate(Routes.RECOMMENDATIONS)
+        }
+    )
 }
 
 @Composable
 private fun TodaysPlanCard() {
-    InfoCard(
-        title = "Today's Plan",
-        icon = Icons.Default.WbSunny,
-        iconTint = Color(0xFFF2B35B)
+    val currentMoment = getCurrentPlanMoment()
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFFCF7)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
+        border = BorderStroke(1.dp, Color(0xFFE7DFFF))
     ) {
-        PlanItem("Creative Game", "🎨")
-        Spacer(modifier = Modifier.height(8.dp))
-        PlanItem("Outdoor Activity", "🌿")
-        Spacer(modifier = Modifier.height(8.dp))
-        PlanItem("Calm Activity", "🌙")
+        Column(
+            modifier = Modifier.padding(18.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(58.dp)
+                        .clip(CircleShape)
+                        .background(Color(0xFFFFEFCB)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("☀️", fontSize = 28.sp)
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column {
+                    Text(
+                        text = "Today’s Plan",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary
+                    )
+
+                    Text(
+                        text = "Three moments. Three simple activities.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextSecondary
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                PlanMomentCard(
+                    modifier = Modifier.width(145.dp),
+                    title = "Morning",
+                    subtitle = "Energize & play",
+                    icon = "☀️",
+                    background = Brush.verticalGradient(
+                        listOf(Color(0xFFFFF8DD), Color(0xFFFFF2C3))
+                    ),
+                    selected = currentMoment == PlanMoment.MORNING
+                )
+
+                PlanMomentCard(
+                    modifier = Modifier.width(145.dp),
+                    title = "Afternoon",
+                    subtitle = "Explore & learn",
+                    icon = "🌤️",
+                    background = Brush.verticalGradient(
+                        listOf(Color(0xFFFFF2E7), Color(0xFFFFE7D3))
+                    ),
+                    selected = currentMoment == PlanMoment.AFTERNOON
+                )
+
+                PlanMomentCard(
+                    modifier = Modifier.width(145.dp),
+                    title = "Evening",
+                    subtitle = "Relax & connect",
+                    icon = "🌙",
+                    background = Brush.verticalGradient(
+                        listOf(Color(0xFFF6EEFF), Color(0xFFEDE1FF))
+                    ),
+                    selected = currentMoment == PlanMoment.EVENING
+                )
+            }
+        }
     }
 }
+
+private enum class PlanMoment {
+    MORNING,
+    AFTERNOON,
+    EVENING
+}
+
+private fun getCurrentPlanMoment(): PlanMoment {
+    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+
+    return when (hour) {
+        in 5..11 -> PlanMoment.MORNING
+        in 12..16 -> PlanMoment.AFTERNOON
+        else -> PlanMoment.EVENING
+    }
+}
+
+@Composable
+private fun PlanMomentCard(
+    modifier: Modifier = Modifier,
+    title: String,
+    subtitle: String,
+    icon: String,
+    background: Brush,
+    selected: Boolean
+) {
+    Card(
+        modifier = modifier.height(285.dp),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 6.dp else 2.dp),
+        border = BorderStroke(
+            width = if (selected) 2.dp else 1.dp,
+            color = if (selected) PurpleSoft else Color(0xFFE7DFFF)
+        )
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(background)
+                .padding(10.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = icon,
+                    fontSize = 30.sp
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = title,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = TextPrimary
+                )
+
+                Text(
+                    text = subtitle,
+                    fontSize = 11.sp,
+                    color = TextSecondary,
+                    lineHeight = 13.sp
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Surface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(
+                            elevation = 3.dp,
+                            shape = RoundedCornerShape(18.dp)
+                        ),
+                    shape = RoundedCornerShape(18.dp),
+                    color = Color.White.copy(alpha = 0.78f)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 11.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        PlanMiniItem("🎮", "Creative")
+                        PlanMiniItem("🌿", "Outdoor")
+                        PlanMiniItem("🌙", "Calm")
+                    }
+                }
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Image(
+                    painter = painterResource(
+                        id = when (title) {
+                            "Morning" -> R.drawable.morning
+                            "Afternoon" -> R.drawable.afternon
+                            else -> R.drawable.evening
+                        }
+                    ),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(82.dp)
+                        .clip(
+                            RoundedCornerShape(
+                                bottomStart = 22.dp,
+                                bottomEnd = 22.dp
+                            )
+                        ),
+                    contentScale = ContentScale.Crop
+                )
+
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanMiniItem(
+    emoji: String,
+    text: String
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = emoji,
+            fontSize = 14.sp
+        )
+
+        Spacer(modifier = Modifier.width(5.dp))
+
+        Text(
+            text = text,
+            color = TextPrimary,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1
+        )
+    }
+}
+
 
 @Composable
 private fun EmotionCheckCard() {

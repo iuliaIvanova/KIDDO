@@ -1,11 +1,9 @@
 package com.example.parentingsupport.ui.screens
 
+import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -13,177 +11,180 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import com.example.parentingsupport.navigation.Routes
-import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.PhoneAuthProvider
+import com.google.firebase.FirebaseException
+import com.google.firebase.auth.*
+import java.util.concurrent.TimeUnit
 
-private val OtpBgTop = Color(0xFFFFFAFF)
-private val OtpBgBottom = Color(0xFFF2E9FF)
-private val OtpPurple = Color(0xFF7B4EF3)
-private val OtpPurpleSoft = Color(0xFF9E7BFF)
-private val OtpText = Color(0xFF17112F)
-private val OtpMuted = Color(0xFF746B95)
-private val OtpBorder = Color(0xFFE7DFFF)
+private val Purple = Color(0xFF7B4EF3)
+private val PurpleSoft = Color(0xFF9E7BFF)
 
 @Composable
-fun RegisterOtpScreen(navController: NavController) {
+fun RegisterOtpScreen(
+    navController: NavController,
+    phoneNumber: String
+) {
+
     val auth = remember { FirebaseAuth.getInstance() }
 
-    val verificationId = navController.previousBackStackEntry
-        ?.savedStateHandle
-        ?.get<String>("verificationId")
-
     var code by remember { mutableStateOf("") }
+    var verificationId by remember { mutableStateOf("") }
     var loading by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+
+        loading = true
+
+        val options = PhoneAuthOptions.newBuilder(auth)
+            .setPhoneNumber(phoneNumber)
+            .setTimeout(60L, TimeUnit.SECONDS)
+            .setActivity(navController.context as Activity)
+            .setCallbacks(
+                object : PhoneAuthProvider.OnVerificationStateChangedCallbacks() {
+
+                    override fun onVerificationCompleted(
+                        credential: PhoneAuthCredential
+                    ) {
+                        loading = false
+                    }
+
+                    override fun onVerificationFailed(
+                        e: FirebaseException
+                    ) {
+                        loading = false
+                        error = e.localizedMessage ?: "Verification failed"
+                    }
+
+                    override fun onCodeSent(
+                        id: String,
+                        token: PhoneAuthProvider.ForceResendingToken
+                    ) {
+                        loading = false
+                        verificationId = id
+                    }
+                }
+            )
+            .build()
+
+        PhoneAuthProvider.verifyPhoneNumber(options)
+    }
 
     Box(
         modifier = Modifier
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(OtpBgTop, Color.White, OtpBgBottom)
+                    listOf(
+                        Color(0xFFFFFAFF),
+                        Color.White,
+                        Color(0xFFF2E9FF)
+                    )
                 )
             )
-            .padding(WindowInsets.safeDrawing.asPaddingValues())
-            .padding(horizontal = 24.dp)
     ) {
+
         Column(
-            modifier = Modifier.fillMaxSize(),
-            horizontalAlignment = Alignment.Start
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
+
+            Spacer(modifier = Modifier.height(100.dp))
+
+            Text(
+                text = "Verification code",
+                fontSize = 28.sp,
+                fontWeight = FontWeight.Bold
+            )
+
             Spacer(modifier = Modifier.height(12.dp))
 
-            IconButton(
-                onClick = { navController.popBackStack() },
-                modifier = Modifier.size(44.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Default.ArrowBack,
-                    contentDescription = "Back",
-                    tint = OtpText
-                )
-            }
-
-            Spacer(modifier = Modifier.height(42.dp))
-
             Text(
-                text = "Verify your phone",
-                color = OtpText,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.ExtraBold
+                text = "We sent a verification code to $phoneNumber",
+                color = Color.Gray
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = "Enter the 6-digit code sent by SMS.",
-                color = OtpMuted,
-                fontSize = 15.sp,
-                lineHeight = 21.sp
-            )
-
-            Spacer(modifier = Modifier.height(34.dp))
+            Spacer(modifier = Modifier.height(40.dp))
 
             OutlinedTextField(
                 value = code,
-                onValueChange = {
-                    code = it.filter { ch -> ch.isDigit() }.take(6)
-                    error = null
-                },
-                modifier = Modifier.fillMaxWidth(),
+                onValueChange = { code = it },
                 singleLine = true,
                 placeholder = {
-                    Text("Verification code", color = OtpMuted)
+                    Text("Enter code")
                 },
-                shape = RoundedCornerShape(18.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = OtpPurple,
-                    unfocusedBorderColor = OtpBorder,
-                    focusedContainerColor = Color.White,
-                    unfocusedContainerColor = Color.White,
-                    cursorColor = OtpPurple,
-                    focusedTextColor = OtpText,
-                    unfocusedTextColor = OtpText
-                )
+                shape = RoundedCornerShape(18.dp)
             )
 
-            if (error != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Text(
-                    text = error!!,
-                    color = Color(0xFFD32F2F),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium
-                )
-            }
+            Spacer(modifier = Modifier.height(24.dp))
 
-            Spacer(modifier = Modifier.weight(1f))
+            if (error.isNotEmpty()) {
+                Text(
+                    text = error,
+                    color = Color.Red
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+            }
 
             Button(
                 onClick = {
-                    if (verificationId.isNullOrBlank()) {
-                        error = "Verification session expired. Please request a new code."
-                        return@Button
+
+                    if (verificationId.isNotEmpty()) {
+
+                        loading = true
+
+                        val credential = PhoneAuthProvider
+                            .getCredential(verificationId, code)
+
+                        auth.signInWithCredential(credential)
+                            .addOnCompleteListener {
+
+                                loading = false
+
+                                if (it.isSuccessful) {
+
+                                    navController.navigate(
+                                        Routes.REGISTER_EMAIL
+                                    )
+
+                                } else {
+
+                                    error = "Invalid code"
+                                }
+                            }
                     }
-
-                    if (code.length < 6) {
-                        error = "Please enter the 6-digit code."
-                        return@Button
-                    }
-
-                    loading = true
-                    error = null
-
-                    val credential = PhoneAuthProvider.getCredential(
-                        verificationId,
-                        code
-                    )
-
-                    auth.signInWithCredential(credential)
-                        .addOnSuccessListener {
-                            loading = false
-                            navController.navigate(Routes.REGISTER_EMAIL)
-                        }
-                        .addOnFailureListener {
-                            loading = false
-                            error = "Invalid verification code. Please try again."
-                        }
                 },
-                enabled = !loading,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(58.dp),
                 shape = RoundedCornerShape(18.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent),
-                contentPadding = PaddingValues(0.dp)
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = Purple
+                )
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.horizontalGradient(
-                                listOf(OtpPurpleSoft, OtpPurple, Color(0xFF5D36E8))
-                            ),
-                            RoundedCornerShape(18.dp)
-                        ),
-                    contentAlignment = Alignment.Center
-                ) {
+
+                if (loading) {
+                    CircularProgressIndicator(
+                        color = Color.White,
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else {
+
                     Text(
-                        text = if (loading) "Verifying..." else "Verify code",
+                        text = "Verify",
                         color = Color.White,
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.height(34.dp))
         }
     }
 }
