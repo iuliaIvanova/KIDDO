@@ -167,7 +167,6 @@ fun JournalScreen(navController: NavController) {
                     navController.navigate(Routes.JOURNAL_ALL_ENTRIES)
                 }
             )
-
         }
 
         Spacer(modifier = Modifier.height(18.dp))

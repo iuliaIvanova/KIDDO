@@ -1,17 +1,23 @@
 package com.example.parentingsupport.ui.screens
 
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.text.ClickableText
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.ClickableText
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
@@ -23,11 +29,18 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import com.example.parentingsupport.navigation.Routes
-import com.example.parentingsupport.ui.components.CenteredOutlinedTextField
 import com.example.parentingsupport.viewmodel.RegisterViewModel
-import androidx.compose.ui.graphics.graphicsLayer
 
-@OptIn(ExperimentalMaterial3Api::class)
+private val RegisterBgTop = Color(0xFFFFFAFF)
+private val RegisterBgBottom = Color(0xFFF2E9FF)
+private val RegisterPurple = Color(0xFF7B4EF3)
+private val RegisterPurpleSoft = Color(0xFF9E7BFF)
+private val RegisterText = Color(0xFF17112F)
+private val RegisterMuted = Color(0xFF746B95)
+private val RegisterInput = Color.White
+private val RegisterBorder = Color(0xFFE7DFFF)
+private val RegisterIconBg = Color(0xFFF1E9FF)
+
 @Composable
 fun RegisterNameScreen(
     navController: NavController,
@@ -36,59 +49,55 @@ fun RegisterNameScreen(
     val state by vm.uiState.collectAsState()
     val uriHandler = LocalUriHandler.current
 
-    // ---- Progress (pasul 1 din 4) ----
     val step = 1
-    val totalSteps = 4
-    val progress = step.toFloat() / totalSteps.toFloat()
+    val totalSteps = 3
 
-    // ---- Validare ----
     var triedContinue by remember { mutableStateOf(false) }
 
     val isNameValid = state.firstName.isNotBlank() && state.lastName.isNotBlank()
-    val areAllChecked = state.acceptTerms && state.acceptMarketing
-
-    val canContinue = isNameValid && areAllChecked
+    val hasAcceptedTerms = state.acceptTerms
+    val canContinue = isNameValid && hasAcceptedTerms
 
     val buttonAlpha by animateFloatAsState(
-        targetValue = if (canContinue) 1f else 0.45f,
+        targetValue = if (canContinue) 1f else 0.55f,
         label = "btnAlpha"
     )
+
     val buttonScale by animateFloatAsState(
         targetValue = if (canContinue) 1f else 0.98f,
         label = "btnScale"
     )
 
-    // ---- Text legal clickable inline (2026 style) ----
-    val termsUrl = "https://example.com/terms"   // TODO: pune linkul real
-    val privacyUrl = "https://example.com/privacy" // TODO: pune linkul real
+    val termsUrl = "https://example.com/terms"
+    val privacyUrl = "https://example.com/privacy"
 
     val legalText = remember {
         buildAnnotatedString {
-            append("Sunt de acord cu ")
+            append("I agree to the ")
 
             pushStringAnnotation(tag = "TERMS", annotation = termsUrl)
             pushStyle(
                 SpanStyle(
-                    color = Color(0xFF3F51B5),
+                    color = RegisterPurple,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 )
             )
-            append("Termenii și Condițiile")
+            append("Terms & Conditions")
             pop()
             pop()
 
-            append(" și am citit ")
+            append(" and ")
 
             pushStringAnnotation(tag = "PRIVACY", annotation = privacyUrl)
             pushStyle(
                 SpanStyle(
-                    color = Color(0xFF3F51B5),
+                    color = RegisterPurple,
                     fontWeight = FontWeight.SemiBold,
                     textDecoration = TextDecoration.Underline
                 )
             )
-            append("Politica de Confidențialitate")
+            append("Privacy Policy")
             pop()
             pop()
 
@@ -96,190 +105,356 @@ fun RegisterNameScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {},
-                navigationIcon = {
-                    IconButton(
-                        onClick = { navController.popBackStack() },
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Filled.ArrowBack,
-                            contentDescription = "Back",
-                            modifier = Modifier.size(32.dp)
-                        )
-                    }
-                }
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    listOf(
+                        RegisterBgTop,
+                        Color.White,
+                        RegisterBgBottom
+                    )
+                )
             )
-        }
-    ) { padding ->
+            .padding(WindowInsets.safeDrawing.asPaddingValues())
+    ) {
+        Box(
+            modifier = Modifier
+                .size(190.dp)
+                .align(Alignment.TopEnd)
+                .offset(x = 72.dp, y = (-78).dp)
+                .background(
+                    Color(0xFFE9D9FF),
+                    RoundedCornerShape(95.dp)
+                )
+        )
+
+        Box(
+            modifier = Modifier
+                .size(150.dp)
+                .align(Alignment.BottomEnd)
+                .offset(x = 62.dp, y = 62.dp)
+                .background(
+                    Color(0xFFE9D9FF),
+                    RoundedCornerShape(80.dp)
+                )
+        )
 
         Column(
             modifier = Modifier
-                .padding(padding)
-                .padding(horizontal = 16.dp)
                 .fillMaxSize()
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.Start
         ) {
+            Spacer(modifier = Modifier.height(12.dp))
 
-            Spacer(Modifier.height(8.dp))
+            IconButton(
+                onClick = { navController.popBackStack() },
+                modifier = Modifier.size(44.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.ArrowBack,
+                    contentDescription = "Back",
+                    tint = RegisterText,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
 
-            // ---- Step indicator ----
+            Spacer(modifier = Modifier.height(28.dp))
+
+            RegisterProgressBar(
+                currentStep = step,
+                totalSteps = totalSteps
+            )
+
+            Spacer(modifier = Modifier.height(58.dp))
+
             Text(
-                text = "Pasul $step din $totalSteps",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                text = "Your name",
+                color = RegisterText,
+                fontSize = 25.sp,
+                fontWeight = FontWeight.ExtraBold
             )
 
-            Spacer(Modifier.height(8.dp))
-
-            LinearProgressIndicator(
-                progress = { progress },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp),
-            )
-
-            Spacer(Modifier.height(18.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
-                text = "Prenumele și numele",
-                style = MaterialTheme.typography.headlineSmall
+                text = "Tell us your name so we can personalize your experience.",
+                color = RegisterMuted,
+                fontSize = 15.sp,
+                lineHeight = 18.sp
             )
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
-            Spacer(Modifier.height(16.dp))
-
-            // ---- Inputs ----
-            CenteredOutlinedTextField(
+            RegisterInputField(
                 value = state.firstName,
-                onValueChange = { vm.setFirstName(it); if (triedContinue) triedContinue = false },
-                label = { Text("Prenume") }
+                onValueChange = {
+                    vm.setFirstName(it)
+                    if (triedContinue) triedContinue = false
+                },
+                placeholder = "First name"
             )
 
-            Spacer(Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
-            CenteredOutlinedTextField(
+            RegisterInputField(
                 value = state.lastName,
-                onValueChange = { vm.setLastName(it); if (triedContinue) triedContinue = false },
-                label = { Text("Nume") }
+                onValueChange = {
+                    vm.setLastName(it)
+                    if (triedContinue) triedContinue = false
+                },
+                placeholder = "Last name"
             )
 
-            Spacer(Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(34.dp))
 
-            // ---- Checkbox 1 + clickable legal inline ----
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.Top
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Checkbox(
                     checked = state.acceptTerms,
-                    onCheckedChange = { vm.setAcceptTerms(it); if (triedContinue) triedContinue = false },
+                    onCheckedChange = {
+                        vm.setAcceptTerms(it)
+                        if (triedContinue) triedContinue = false
+                    },
+                    modifier = Modifier.size(40.dp),
                     colors = CheckboxDefaults.colors(
-                        checkedColor = MaterialTheme.colorScheme.primary,
-                        uncheckedColor = MaterialTheme.colorScheme.outline
+                        checkedColor = RegisterPurple,
+                        uncheckedColor = RegisterBorder
                     )
                 )
 
-                Spacer(Modifier.width(8.dp))
+                Spacer(modifier = Modifier.width(6.dp))
 
                 ClickableText(
                     text = legalText,
                     style = TextStyle(
                         fontSize = 14.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = RegisterText,
+                        lineHeight = 20.sp
                     ),
                     onClick = { offset ->
                         legalText.getStringAnnotations("TERMS", offset, offset)
                             .firstOrNull()?.let { uriHandler.openUri(it.item) }
+
                         legalText.getStringAnnotations("PRIVACY", offset, offset)
                             .firstOrNull()?.let { uriHandler.openUri(it.item) }
                     }
                 )
             }
 
-            Spacer(Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // ---- Checkbox 2 ----
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top
             ) {
                 Checkbox(
                     checked = state.acceptMarketing,
-                    onCheckedChange = { vm.setAcceptMarketing(it); if (triedContinue) triedContinue = false },
+                    onCheckedChange = {
+                        vm.setAcceptMarketing(it)
+                        if (triedContinue) triedContinue = false
+                    },
+                    modifier = Modifier.size(40.dp),
                     colors = CheckboxDefaults.colors(
-                        checkedColor = MaterialTheme.colorScheme.primary,
-                        uncheckedColor = MaterialTheme.colorScheme.outline
+                        checkedColor = RegisterPurple,
+                        uncheckedColor = RegisterBorder
                     )
                 )
-                Spacer(Modifier.width(8.dp))
+
+                Spacer(modifier = Modifier.width(6.dp))
+
                 Text(
-                    "Sunt de acord să primesc comunicări comerciale.",
-                    style = MaterialTheme.typography.bodyMedium
+                    text = "I agree to receive updates and promotional communications.",
+                    color = RegisterText,
+                    fontSize = 13.sp,
+                    lineHeight = 20.sp
                 )
             }
 
-            // ---- Error feedback (2026: clar și prietenos) ----
             if (triedContinue) {
-                Spacer(Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
                 val msg = when {
-                    !isNameValid -> "Completează prenumele și numele pentru a continua."
-                    !areAllChecked -> "Bifează toate căsuțele pentru a continua."
+                    !isNameValid -> "Please enter your first and last name to continue."
+                    !hasAcceptedTerms -> "You must accept the terms to continue."
                     else -> null
                 }
 
                 if (msg != null) {
                     Text(
                         text = msg,
-                        color = MaterialTheme.colorScheme.error,
-                        style = MaterialTheme.typography.bodyMedium
+                        color = Color(0xFFD32F2F),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 }
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(modifier = Modifier.weight(1f))
 
-            // ---- CTA Button with micro-interaction ----
-            Button(
+            RegisterGradientButton(
+                text = "Continue",
+                enabled = true,
+                alpha = buttonAlpha,
+                scale = buttonScale,
                 onClick = {
                     triedContinue = true
-                    if (canContinue) navController.navigate(Routes.REGISTER_PHONE)
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(52.dp),
-                shape = RoundedCornerShape(14.dp),
-                enabled = true, // îl lăsăm apăsabil ca să arătăm mesaj de eroare (UX mai bun)
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
-            ) {
+                    if (canContinue) {
+                        navController.navigate(Routes.REGISTER_PHONE)
+                    }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(34.dp))
+        }
+    }
+}
+
+@Composable
+private fun RegisterProgressBar(
+    currentStep: Int,
+    totalSteps: Int
+) {
+    Column {
+        Text(
+            text = "Step $currentStep of $totalSteps",
+            color = RegisterText,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            repeat(totalSteps) { index ->
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    // mic “fake animation”: alpha/scale (vizual premium)
-                    Text(
-                        text = "Următorul pas",
-                        modifier = Modifier
-                            .graphicsLayer {
-                                alpha = buttonAlpha
-                                scaleX = buttonScale
-                                scaleY = buttonScale
-                            },
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                }
+                        .weight(1f)
+                        .height(5.dp)
+                        .background(
+                            color = if (index < currentStep)
+                                RegisterPurple
+                            else
+                                Color(0xFFE6DFF2),
+                            shape = RoundedCornerShape(50.dp)
+                        )
+                )
             }
+        }
+    }
+}
 
-            // păstrăm restul spațiului liber jos
-            Spacer(Modifier.weight(1f))
+@Composable
+private fun RegisterInputField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 5.dp,
+                shape = RoundedCornerShape(18.dp),
+                ambientColor = Color(0x11000000),
+                spotColor = Color(0x11000000)
+            ),
+        singleLine = true,
+        shape = RoundedCornerShape(18.dp),
+        prefix = {
+            Box(
+                modifier = Modifier
+                    .padding(end = 12.dp)
+                    .size(34.dp)
+                    .background(
+                        RegisterIconBg,
+                        RoundedCornerShape(12.dp)
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Person,
+                    contentDescription = null,
+                    tint = RegisterPurple,
+                    modifier = Modifier.size(17.dp)
+                )
+            }
+        },
+        placeholder = {
+            Text(
+                text = placeholder,
+                color = RegisterMuted,
+                fontSize = 15.sp
+            )
+        },
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedBorderColor = RegisterBorder,
+            unfocusedBorderColor = RegisterBorder,
+            focusedContainerColor = RegisterInput,
+            unfocusedContainerColor = RegisterInput,
+            cursorColor = RegisterPurple,
+            focusedTextColor = RegisterText,
+            unfocusedTextColor = RegisterText
+        )
+    )
+}
+
+@Composable
+private fun RegisterGradientButton(
+    text: String,
+    enabled: Boolean,
+    alpha: Float,
+    scale: Float,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(58.dp),
+        shape = RoundedCornerShape(18.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = Color.Transparent,
+            disabledContainerColor = Color.Transparent
+        ),
+        contentPadding = PaddingValues(0.dp)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(
+                    brush = Brush.horizontalGradient(
+                        listOf(
+                            RegisterPurpleSoft,
+                            RegisterPurple,
+                            Color(0xFF5D36E8)
+                        )
+                    ),
+                    shape = RoundedCornerShape(18.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.graphicsLayer {
+                    this.alpha = alpha
+                    scaleX = scale
+                    scaleY = scale
+                }
+            )
         }
     }
 }

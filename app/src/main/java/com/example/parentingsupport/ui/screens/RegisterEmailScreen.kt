@@ -34,7 +34,7 @@ fun RegisterEmailScreen(
 
     // Progress
     val step = 3
-    val totalSteps = 4
+    val totalSteps = 3
     val progress = step.toFloat() / totalSteps.toFloat()
 
     // Local UI
@@ -197,7 +197,9 @@ fun RegisterEmailScreen(
                 onClick = {
                     triedContinue = true
                     if (canContinue) {
-                        navController.navigate(Routes.REGISTER_PROFILE)
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.LOGIN) { inclusive = true }
+                        }
                     }
                 },
                 modifier = Modifier

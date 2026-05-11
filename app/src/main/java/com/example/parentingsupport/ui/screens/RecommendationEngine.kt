@@ -1,7 +1,5 @@
 package com.example.parentingsupport.ui.screens
 
-import com.example.parentingsupport.ui.screens.gameTagsMap
-import com.example.parentingsupport.ui.screens.activityTagsMap
 
 fun getRecommendedActivities(
     childAge: Int,

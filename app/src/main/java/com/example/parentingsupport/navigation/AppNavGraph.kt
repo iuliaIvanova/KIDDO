@@ -15,7 +15,6 @@ import com.example.parentingsupport.ui.screens.LoginScreen
 import com.example.parentingsupport.ui.screens.RegisterEmailScreen
 import com.example.parentingsupport.ui.screens.RegisterNameScreen
 import com.example.parentingsupport.ui.screens.RegisterPhoneScreen
-import com.example.parentingsupport.ui.screens.RegisterProfileTypeScreen
 import com.example.parentingsupport.ui.screens.JournalScreen
 import com.example.parentingsupport.ui.screens.ResetPasswordScreen
 import com.example.parentingsupport.ui.screens.StoriesScreen
@@ -25,7 +24,7 @@ import com.example.parentingsupport.ui.screens.JournalEntryScreen2
 import com.example.parentingsupport.ui.screens.JournalEntryScreen3
 import com.example.parentingsupport.ui.screens.JournalEntryScreen4
 import com.example.parentingsupport.ui.screens.JournalAllEntriesScreen
-
+import com.example.parentingsupport.ui.screens.RegisterOtpScreen
 @Composable
 fun AppNavGraph(navController: NavHostController) {
     NavHost(
@@ -39,8 +38,8 @@ fun AppNavGraph(navController: NavHostController) {
         composable(Routes.RESET_PASSWORD) { ResetPasswordScreen(navController) }
         composable(Routes.REGISTER_NAME) { RegisterNameScreen(navController) }
         composable(Routes.REGISTER_PHONE) { RegisterPhoneScreen(navController) }
+        composable(Routes.REGISTER_OTP) { RegisterOtpScreen(navController) }
         composable(Routes.REGISTER_EMAIL) { RegisterEmailScreen(navController) }
-        composable(Routes.REGISTER_PROFILE) { RegisterProfileTypeScreen(navController) }
 
         composable(Routes.CHILD_CREATE) { ChildCreateScreen(navController) }
         composable(Routes.CRISIS) { HelpMeNowScreen(navController) }

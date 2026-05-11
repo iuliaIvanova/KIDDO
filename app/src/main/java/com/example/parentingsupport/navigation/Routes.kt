@@ -8,6 +8,7 @@ object Routes {
     const val RESET_PASSWORD = "reset_password"
     const val REGISTER_NAME = "register_name"
     const val REGISTER_PHONE = "register_phone"
+    const val REGISTER_OTP = "register_otp"
     const val REGISTER_EMAIL = "register_email"
     const val REGISTER_PROFILE = "register_profile"
     const val PARENT_HOME = "parent_home"
