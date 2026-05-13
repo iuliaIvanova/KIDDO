@@ -21,14 +21,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoStories
-import androidx.compose.material.icons.filled.Campaign
-import androidx.compose.material.icons.filled.ChildCare
 import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Mood
 import androidx.compose.material.icons.filled.Psychology
-import androidx.compose.material.icons.filled.RecordVoiceOver
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -74,7 +68,12 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
 import com.example.parentingsupport.R
-import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.filled.EventNote
+import androidx.compose.ui.graphics.graphicsLayer
 
 private val BeigeBackground = Color(0xFFF6F1E8)
 private val BeigeCard = Color(0xFFF9F5EE)
@@ -83,11 +82,6 @@ private val BeigeInnerCard = Color(0xFFF4EEE5)
 private val PurpleSoft = Color(0xFF8E7AE6)
 private val PurpleLight = Color(0xFFB9A8F3)
 private val PurpleVeryLight = Color(0xFFEFE8FB)
-
-private val BlueCard = Color(0xFFD8E8FF)
-private val GreenCard = Color(0xFFDFF2E2)
-private val CoralCard = Color(0xFFFFD8D3)
-private val YellowCard = Color(0xFFFFE9B8)
 
 private val TextPrimary = Color(0xFF4C3F73)
 private val TextSecondary = Color(0xFF8B7FA9)
@@ -198,17 +192,12 @@ fun HomeScreen(navController: NavController) {
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                TodaysPlanCard()
+                TodaysPlanCard(navController)
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                EmotionCheckCard()
 
-                Spacer(modifier = Modifier.height(16.dp))
 
-                StoryVoiceCard()
-
-                Spacer(modifier = Modifier.height(16.dp))
 
                 GrowthInsightsCard()
 
@@ -337,7 +326,7 @@ private fun ChildWelcomeCard(
                                 .width(140.dp)
                                 .fillMaxHeight()
                                 .clip(RoundedCornerShape(24.dp)),
-                            contentScale = ContentScale.Crop
+                            contentScale = ContentScale.FillHeight
                         )
                     } else {
                         Box(
@@ -419,7 +408,7 @@ fun SetupHeader(
                             .fillMaxWidth()
                             .height(56.dp)
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.6f))
+                            .background(Color.White.copy(alpha = 0.68f))
                             .padding(4.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -595,16 +584,14 @@ private fun QuickActionsSection(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionCard(
                 modifier = Modifier.weight(1f),
-                title = "Stories\nfor My Child",
-                icon = Icons.Default.AutoStories,
-                backgroundColor = BlueCard,
+                imageRes = R.drawable.child,
                 onClick = onStoriesClick
             )
+
+
             ActionCard(
                 modifier = Modifier.weight(1f),
-                title = "Games\n& Activities",
-                icon = Icons.Default.ChildCare,
-                backgroundColor = GreenCard,
+                imageRes = R.drawable.cub,
                 onClick = onGamesClick
             )
         }
@@ -612,66 +599,44 @@ private fun QuickActionsSection(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             ActionCard(
                 modifier = Modifier.weight(1f),
-                title = "Help\nMe Now",
-                icon = Icons.Default.Campaign,
-                backgroundColor = CoralCard,
+                imageRes = R.drawable.heart,
                 onClick = onCrisisClick
             )
+
             ActionCard(
                 modifier = Modifier.weight(1f),
-                title = "Child\nJournal",
-                icon = Icons.Default.MenuBook,
-                backgroundColor = YellowCard,
+                imageRes = R.drawable.plant,
                 onClick = onJournalClick
             )
         }
     }
 }
-
 @Composable
 private fun ActionCard(
     modifier: Modifier = Modifier,
-    title: String,
-    icon: ImageVector,
-    backgroundColor: Color,
+    imageRes: Int,
     onClick: () -> Unit
 ) {
     Card(
         modifier = modifier
-            .height(110.dp)
+            .height(170.dp)
             .clickable { onClick() },
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = backgroundColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        shape = RoundedCornerShape(28.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
-        Column(
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = null,
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            Surface(
-                shape = CircleShape,
-                color = Color.White.copy(alpha = 0.6f)
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = title,
-                    tint = TextPrimary,
-                    modifier = Modifier.padding(10.dp)
-                )
-            }
-
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = TextPrimary
-            )
-        }
+                .graphicsLayer {
+                    scaleX = 1.08f
+                    scaleY = 1.08f
+                },
+            contentScale = ContentScale.Crop
+        )
     }
 }
-
 @Composable
 private fun SmartTipsCard(
     navController: NavController,
@@ -688,9 +653,25 @@ private fun SmartTipsCard(
     )
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun TodaysPlanCard() {
+private fun TodaysPlanCard(
+    navController: NavController
+) {
     val currentMoment = getCurrentPlanMoment()
+
+    val moments = listOf(
+        PlanMoment.MORNING,
+        PlanMoment.AFTERNOON,
+        PlanMoment.EVENING
+    )
+
+    val startPage = moments.indexOf(currentMoment).coerceAtLeast(0)
+
+    val pagerState = rememberPagerState(
+        initialPage = startPage,
+        pageCount = { moments.size }
+    )
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -710,7 +691,12 @@ private fun TodaysPlanCard() {
                         .background(Color(0xFFFFEFCB)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("☀️", fontSize = 28.sp)
+                    Icon(
+                        imageVector = Icons.Default.EventNote,
+                        contentDescription = null,
+                        tint = PurpleSoft,
+                        modifier = Modifier.size(28.dp)
+                    )
                 }
 
                 Spacer(modifier = Modifier.width(14.dp))
@@ -733,45 +719,100 @@ private fun TodaysPlanCard() {
 
             Spacer(modifier = Modifier.height(22.dp))
 
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-                PlanMomentCard(
-                    modifier = Modifier.width(145.dp),
-                    title = "Morning",
-                    subtitle = "Energize & play",
-                    icon = "☀️",
-                    background = Brush.verticalGradient(
-                        listOf(Color(0xFFFFF8DD), Color(0xFFFFF2C3))
-                    ),
-                    selected = currentMoment == PlanMoment.MORNING
-                )
+            HorizontalPager(
+                state = pagerState,
+                modifier = Modifier.fillMaxWidth(),
+                pageSpacing = 14.dp
+            ) { page ->
 
-                PlanMomentCard(
-                    modifier = Modifier.width(145.dp),
-                    title = "Afternoon",
-                    subtitle = "Explore & learn",
-                    icon = "🌤️",
-                    background = Brush.verticalGradient(
-                        listOf(Color(0xFFFFF2E7), Color(0xFFFFE7D3))
-                    ),
-                    selected = currentMoment == PlanMoment.AFTERNOON
-                )
+                when (moments[page]) {
+                    PlanMoment.MORNING -> PlanMomentCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = "Morning",
+                        subtitle = "Energize & play",
+                        icon = "☀️",
+                        background = Brush.verticalGradient(
+                            listOf(Color(0xFFFFF8DD), Color(0xFFFFF2C3))
+                        ),
+                        selected = currentMoment == PlanMoment.MORNING,
+                        onClick = {
+                            navController.currentBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("moment_type", "morning")
 
-                PlanMomentCard(
-                    modifier = Modifier.width(145.dp),
-                    title = "Evening",
-                    subtitle = "Relax & connect",
-                    icon = "🌙",
-                    background = Brush.verticalGradient(
-                        listOf(Color(0xFFF6EEFF), Color(0xFFEDE1FF))
-                    ),
-                    selected = currentMoment == PlanMoment.EVENING
-                )
+                            navController.navigate(Routes.MOMENT_ACTIVITIES)
+                        }
+                    )
+
+                    PlanMoment.AFTERNOON -> PlanMomentCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = "Afternoon",
+                        subtitle = "Explore & learn",
+                        icon = "🌤️",
+                        background = Brush.verticalGradient(
+                            listOf(Color(0xFFFFF2E7), Color(0xFFFFE7D3))
+                        ),
+                        selected = currentMoment == PlanMoment.AFTERNOON,
+                        onClick = {
+                            navController.currentBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("moment_type", "afternoon")
+
+                            navController.navigate(Routes.MOMENT_ACTIVITIES)
+                        }
+                    )
+
+                    PlanMoment.EVENING -> PlanMomentCard(
+                        modifier = Modifier.fillMaxWidth(),
+                        title = "Evening",
+                        subtitle = "Relax & connect",
+                        icon = "🌙",
+                        background = Brush.verticalGradient(
+                            listOf(Color(0xFFF6EEFF), Color(0xFFEDE1FF))
+                        ),
+                        selected = currentMoment == PlanMoment.EVENING,
+                        onClick = {
+                            navController.currentBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("moment_type", "evening")
+
+                            navController.navigate(Routes.MOMENT_ACTIVITIES)
+                        }
+                    )
+                }
             }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            PlanPagerDots(
+                currentPage = pagerState.currentPage,
+                totalPages = moments.size
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlanPagerDots(
+    currentPage: Int,
+    totalPages: Int
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(totalPages) { index ->
+            Box(
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .width(if (index == currentPage) 18.dp else 7.dp)
+                    .height(7.dp)
+                    .clip(RoundedCornerShape(50.dp))
+                    .background(
+                        if (index == currentPage) PurpleSoft else Color(0xFFDCD2F5)
+                    )
+            )
         }
     }
 }
@@ -791,7 +832,6 @@ private fun getCurrentPlanMoment(): PlanMoment {
         else -> PlanMoment.EVENING
     }
 }
-
 @Composable
 private fun PlanMomentCard(
     modifier: Modifier = Modifier,
@@ -799,180 +839,141 @@ private fun PlanMomentCard(
     subtitle: String,
     icon: String,
     background: Brush,
-    selected: Boolean
+    selected: Boolean,
+    onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.height(285.dp),
-        shape = RoundedCornerShape(24.dp),
+        modifier = modifier
+            .height(390.dp)
+            .clickable { onClick() }
+            .shadow(
+                elevation = if (selected) 22.dp else 10.dp,
+                shape = RoundedCornerShape(32.dp),
+                ambientColor = if (selected) Color(0x337B4EF3) else Color(0x14000000),
+                spotColor = if (selected) Color(0x227B4EF3) else Color(0x11000000)
+            ),
+        shape = RoundedCornerShape(32.dp),
         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
-        elevation = CardDefaults.cardElevation(defaultElevation = if (selected) 6.dp else 2.dp),
         border = BorderStroke(
             width = if (selected) 2.dp else 1.dp,
-            color = if (selected) PurpleSoft else Color(0xFFE7DFFF)
+            color = if (selected) Color(0xFF9A7BFF) else Color(0xFFE8DEF8)
         )
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(background)
-                .padding(10.dp)
+                .clip(RoundedCornerShape(32.dp))
         ) {
-            Column(
+            Image(
+                painter = painterResource(
+                    id = when (title) {
+                        "Morning" -> R.drawable.morning
+                        "Afternoon" -> R.drawable.afternon
+                        else -> R.drawable.evening
+                    }
+                ),
+                contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.White.copy(alpha = 0.38f),
+                                Color.White.copy(alpha = 0.18f),
+                                Color.Transparent,
+                                Color.Black.copy(alpha = 0.06f)
+                            )
+                        )
+                    )
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 22.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(
-                    text = icon,
-                    fontSize = 30.sp
-                )
+                Text(text = icon, fontSize = 38.sp)
 
-                Spacer(modifier = Modifier.height(16.dp))
+                Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    fontSize = 28.sp,
+                    letterSpacing = 0.2.sp,
+                    lineHeight = 30.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = TextPrimary
                 )
 
                 Text(
                     text = subtitle,
-                    fontSize = 11.sp,
-                    color = TextSecondary,
-                    lineHeight = 13.sp
+                    fontSize = 16.sp,
+                    color = TextSecondary.copy(alpha = 0.82f),
+                    fontWeight = FontWeight.Medium
                 )
 
-                Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(34.dp))
 
-                Surface(
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .shadow(
-                            elevation = 3.dp,
-                            shape = RoundedCornerShape(18.dp)
-                        ),
-                    shape = RoundedCornerShape(18.dp),
-                    color = Color.White.copy(alpha = 0.78f)
+                        .clip(RoundedCornerShape(26.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.72f),
+                                    Color.White.copy(alpha = 0.52f)
+                                )
+                            )
+                        )
+                        .border(
+                            1.dp,
+                            Color.White.copy(alpha = 0.35f),
+                            RoundedCornerShape(26.dp)
+                        )
+                        .padding(horizontal = 22.dp, vertical = 18.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 11.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        PlanMiniItem("🎮", "Creative")
-                        PlanMiniItem("🌿", "Outdoor")
-                        PlanMiniItem("🌙", "Calm")
+                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                        PlanMiniItem("🎮", "Creative Game")
+                        PlanMiniItem("🌿", "Outdoor Activity")
+                        PlanMiniItem("🌙", "Calm Activity")
                     }
                 }
-
-                Spacer(modifier = Modifier.weight(1f))
-
-                Image(
-                    painter = painterResource(
-                        id = when (title) {
-                            "Morning" -> R.drawable.morning
-                            "Afternoon" -> R.drawable.afternon
-                            else -> R.drawable.evening
-                        }
-                    ),
-                    contentDescription = null,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(82.dp)
-                        .clip(
-                            RoundedCornerShape(
-                                bottomStart = 22.dp,
-                                bottomEnd = 22.dp
-                            )
-                        ),
-                    contentScale = ContentScale.Crop
-                )
-
             }
         }
     }
 }
-
 @Composable
 private fun PlanMiniItem(
     emoji: String,
     text: String
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(
             text = emoji,
-            fontSize = 14.sp
+            fontSize = 19.sp
         )
 
-        Spacer(modifier = Modifier.width(5.dp))
+        Spacer(modifier = Modifier.width(12.dp))
 
         Text(
             text = text,
             color = TextPrimary,
-            fontSize = 10.sp,
+            fontSize = 16.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
     }
 }
 
-
-@Composable
-private fun EmotionCheckCard() {
-    InfoCard(
-        title = "Emotion Check",
-        icon = Icons.Default.Mood,
-        iconTint = Color(0xFFE89ABA)
-    ) {
-        Text(
-            text = "Analyze your child’s mood and get tailored support for difficult moments.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = TextPrimary
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Button(
-            onClick = { },
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PurpleVeryLight,
-                contentColor = TextPrimary
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Analyze Mood")
-        }
-    }
-}
-
-@Composable
-private fun StoryVoiceCard() {
-    InfoCard(
-        title = "Story Voice",
-        icon = Icons.Default.RecordVoiceOver,
-        iconTint = Color(0xFFC49C7A)
-    ) {
-        Text(
-            text = "Record your voice so bedtime stories feel warm, familiar and personal.",
-            style = MaterialTheme.typography.bodyLarge,
-            color = TextPrimary
-        )
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Button(
-            onClick = { },
-            shape = RoundedCornerShape(16.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PurpleVeryLight,
-                contentColor = TextPrimary
-            ),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("Try it now")
-        }
-    }
-}
 
 @Composable
 private fun GrowthInsightsCard() {

@@ -25,6 +25,9 @@ import com.example.parentingsupport.ui.screens.JournalEntryScreen3
 import com.example.parentingsupport.ui.screens.JournalEntryScreen4
 import com.example.parentingsupport.ui.screens.JournalAllEntriesScreen
 import com.example.parentingsupport.ui.screens.RegisterOtpScreen
+import com.example.parentingsupport.ui.screens.MomentActivitiesScreen
+import com.example.parentingsupport.ui.screens.DiscoverScreen
+import com.example.parentingsupport.ui.screens.HelpMeNowScreen
 @Composable
 fun AppNavGraph(navController: NavHostController) {
     NavHost(
@@ -53,10 +56,12 @@ fun AppNavGraph(navController: NavHostController) {
         composable(Routes.REGISTER_EMAIL) { RegisterEmailScreen(navController) }
 
         composable(Routes.CHILD_CREATE) { ChildCreateScreen(navController) }
+        composable(Routes.DISCOVER) { DiscoverScreen(navController) }
         composable(Routes.CRISIS) { HelpMeNowScreen(navController) }
         composable(Routes.STORIES) { StoriesScreen(navController) }
         composable(Routes.GAMES) { GamesScreen(navController) }
         composable(Routes.ACTIVITIES) { ActivitiesScreen(navController) }
+        composable(Routes.MOMENT_ACTIVITIES) { MomentActivitiesScreen(navController) }
         composable(Routes.JOURNAL) { JournalScreen(navController) }
         composable(Routes.RECOMMENDATIONS) { RecommendationsScreen(navController) }
         composable(Routes.JOURNAL_ENTRY) { JournalEntryScreen(navController) }

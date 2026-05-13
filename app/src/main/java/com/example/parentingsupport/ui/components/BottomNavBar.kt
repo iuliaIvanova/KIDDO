@@ -3,7 +3,6 @@ package com.example.parentingsupport.ui.components
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.MenuBook
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -16,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.parentingsupport.navigation.Routes
+import androidx.compose.material.icons.filled.LocationOn
 
 @Composable
 fun BottomNavBar(navController: NavController) {
@@ -72,23 +72,23 @@ fun BottomNavBar(navController: NavController) {
         )
 
         NavigationBarItem(
-            selected = currentRoute == Routes.CRISIS,
+            selected = currentRoute == Routes.DISCOVER,
             onClick = {
-                navController.navigate(Routes.CRISIS) {
+                navController.navigate(Routes.DISCOVER) {
                     popUpTo(navController.graph.startDestinationId)
                     launchSingleTop = true
                 }
             },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.Notifications,
-                    contentDescription = "Crisis"
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = "Discover"
                 )
             },
-            label = { Text("Crisis") },
+            label = { Text("Discover") },
             colors = NavigationBarItemDefaults.colors(
-                selectedIconColor = Color.Red,
-                selectedTextColor = Color.Red,
+                selectedIconColor = Color(0xFF6C5CE7),
+                selectedTextColor = Color(0xFF6C5CE7),
                 indicatorColor = Color.Transparent
             )
         )

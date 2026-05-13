@@ -288,7 +288,7 @@ private fun getInsightForMomentAndAge(
         R.drawable.ev2,
         R.drawable.ev3,
         R.drawable.ev4,
-        R.drawable.ev5,
+        R.drawable.evi5,
         R.drawable.ev6
     )
 
