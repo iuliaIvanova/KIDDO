@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Logout
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.material3.Button
@@ -35,24 +34,19 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import com.example.parentingsupport.data.UserPrefs
 import com.example.parentingsupport.navigation.Routes
 import com.example.parentingsupport.ui.components.BottomNavBar
-import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.*
 import coil.compose.AsyncImage
 import androidx.compose.ui.layout.ContentScale
@@ -94,15 +88,13 @@ private val SubtitleText = Color(0xFF8E86B7)
 
 @Composable
 fun HomeScreen(navController: NavController) {
-    val context = LocalContext.current
-    val prefs = remember { UserPrefs(context) }
-    val scope = rememberCoroutineScope()
-
-    val email by prefs.email.collectAsState(initial = "")
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
 
     var parentName by remember { mutableStateOf("Parent") }
     var childAge by remember { mutableStateOf<Int?>(null) }
+    var firebaseChildName by remember { mutableStateOf<String?>(null) }
+    var firebaseChildDescription by remember { mutableStateOf<String?>(null) }
+    var firebaseChildImagePath by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
@@ -115,19 +107,29 @@ fun HomeScreen(navController: NavController) {
                 parentName = doc.getString("firstName") ?: "Parent"
             }
 
-        db.collection("users")
-            .document(uid)
-            .collection("children")
-            .limit(1)
-            .get()
-            .addOnSuccessListener { result ->
-                val childDoc = result.documents.firstOrNull()
-                childAge = childDoc?.getLong("age")?.toInt()
+        val childrenRef = db.collection("users").document(uid).collection("children")
+        childrenRef.document("primary").get()
+            .addOnSuccessListener { doc ->
+                if (doc.exists()) {
+                    firebaseChildName = doc.getString("name")
+                    firebaseChildDescription = doc.getString("description")
+                    firebaseChildImagePath = doc.getString("imagePath")
+                    childAge = doc.getLong("age")?.toInt()
+                } else {
+                    childrenRef.limit(1).get()
+                        .addOnSuccessListener { result ->
+                            val childDoc = result.documents.firstOrNull()
+                            firebaseChildName = childDoc?.getString("name")
+                            firebaseChildDescription = childDoc?.getString("description")
+                            firebaseChildImagePath = childDoc?.getString("imagePath")
+                            childAge = childDoc?.getLong("age")?.toInt()
+                        }
+                }
             }
     }
-    val childName = currentBackStackEntry?.savedStateHandle?.get<String>("child_name")
-    val childDescription = currentBackStackEntry?.savedStateHandle?.get<String>("child_description")
-    val childImagePath = currentBackStackEntry?.savedStateHandle?.get<String>("child_image_path")
+    val childName = currentBackStackEntry?.savedStateHandle?.get<String>("child_name") ?: firebaseChildName
+    val childDescription = currentBackStackEntry?.savedStateHandle?.get<String>("child_description") ?: firebaseChildDescription
+    val childImagePath = currentBackStackEntry?.savedStateHandle?.get<String>("child_image_path") ?: firebaseChildImagePath
     Scaffold(
         containerColor = Color.Transparent,
         bottomBar = {
@@ -198,35 +200,6 @@ fun HomeScreen(navController: NavController) {
 
 
 
-
-                GrowthInsightsCard()
-
-                Spacer(modifier = Modifier.height(20.dp))
-
-                Button(
-                    onClick = {
-                        scope.launch {
-                            prefs.logout()
-                            navController.navigate(Routes.LOGIN) {
-                                popUpTo(Routes.HOME) { inclusive = true }
-                            }
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = PurpleSoft,
-                        contentColor = Color.White
-                    ),
-                    shape = RoundedCornerShape(18.dp),
-                    contentPadding = PaddingValues(vertical = 14.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Logout,
-                        contentDescription = "Logout"
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text("Logout")
-                }
 
                 Spacer(modifier = Modifier.height(12.dp))
             }

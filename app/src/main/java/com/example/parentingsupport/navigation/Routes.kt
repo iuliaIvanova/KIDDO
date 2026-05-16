@@ -16,6 +16,8 @@ object Routes {
     const val MOMENT_ACTIVITIES = "moment_activities"
     const val CRISIS = "crisis"
     const val DISCOVER = "discover"
+    const val BRAIN_DEVELOPMENT = "brain_development"
+    const val PLACE_DETAILS = "place_details"
     const val STORIES = "stories"
     const val GAMES = "games"
     const val ACTIVITIES = "activities"

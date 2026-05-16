@@ -2,8 +2,9 @@ package com.example.parentingsupport.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.MenuBook
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -15,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import com.example.parentingsupport.navigation.Routes
-import androidx.compose.material.icons.filled.LocationOn
 
 @Composable
 fun BottomNavBar(navController: NavController) {
@@ -26,7 +26,6 @@ fun BottomNavBar(navController: NavController) {
     NavigationBar(
         containerColor = Color(0xFFF5F0FF)
     ) {
-
         NavigationBarItem(
             selected = currentRoute == Routes.HOME,
             onClick = {
@@ -50,20 +49,20 @@ fun BottomNavBar(navController: NavController) {
         )
 
         NavigationBarItem(
-            selected = currentRoute == Routes.JOURNAL,
+            selected = currentRoute == Routes.BRAIN_DEVELOPMENT,
             onClick = {
-                navController.navigate(Routes.JOURNAL) {
+                navController.navigate(Routes.BRAIN_DEVELOPMENT) {
                     popUpTo(navController.graph.startDestinationId)
                     launchSingleTop = true
                 }
             },
             icon = {
                 Icon(
-                    imageVector = Icons.Default.MenuBook,
-                    contentDescription = "Journal"
+                    imageVector = Icons.Default.Psychology,
+                    contentDescription = "Develop"
                 )
             },
-            label = { Text("Journal") },
+            label = { Text("Develop") },
             colors = NavigationBarItemDefaults.colors(
                 selectedIconColor = Color(0xFF6C5CE7),
                 selectedTextColor = Color(0xFF6C5CE7),

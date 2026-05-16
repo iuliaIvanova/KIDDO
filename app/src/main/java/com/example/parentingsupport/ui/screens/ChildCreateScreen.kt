@@ -52,6 +52,9 @@ import androidx.compose.ui.window.Dialog
 import com.example.parentingsupport.data.ai.ImageGenerateRequest
 import androidx.compose.ui.unit.sp
 import androidx.compose.runtime.LaunchedEffect
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 
 
 private val WizardBg = Color(0xFFF6F1E8)
@@ -133,6 +136,36 @@ fun ChildCreateScreen(navController: NavController) {
             }
         }
     }
+    LaunchedEffect(Unit) {
+        val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
+        FirebaseFirestore.getInstance()
+            .collection("users")
+            .document(uid)
+            .collection("children")
+            .document("primary")
+            .get()
+            .addOnSuccessListener { doc ->
+                if (!doc.exists()) return@addOnSuccessListener
+
+                childName = doc.getString("name").orEmpty()
+                childAge = doc.getString("birthDate").orEmpty()
+                childGender = doc.getString("gender") ?: "none"
+                generatedImagePath = doc.getString("imagePath")?.takeIf { it.isNotBlank() }
+
+                val savedDescription = doc.getString("description").orEmpty()
+                if (savedDescription.isNotBlank()) {
+                    childDescription = savedDescription
+                    stepTwoDescription = savedDescription
+                }
+
+                val savedPreferences = doc.get("preferences") as? List<*>
+                selectedPreferences.clear()
+                savedPreferences
+                    ?.filterIsInstance<String>()
+                    ?.forEach { selectedPreferences.add(it) }
+            }
+    }
+
     LaunchedEffect(editedDescription, openChildStep) {
         if (!editedDescription.isNullOrBlank()) {
             childDescription = editedDescription
@@ -317,6 +350,15 @@ fun ChildCreateScreen(navController: NavController) {
                             else -> fallbackFromPreferences
                         }
 
+                        saveChildProfileToFirebase(
+                            childName = childName,
+                            birthDate = childAge,
+                            childGender = childGender,
+                            description = finalDescription,
+                            imagePath = generatedImagePath,
+                            preferences = selectedPreferences.toList()
+                        )
+
                         navController.previousBackStackEntry?.savedStateHandle?.set(
                             "child_name",
                             childName
@@ -365,6 +407,50 @@ private fun uriToMultipart(
         file.name,
         body
     )
+}
+
+private fun saveChildProfileToFirebase(
+    childName: String,
+    birthDate: String,
+    childGender: String,
+    description: String,
+    imagePath: String?,
+    preferences: List<String>
+) {
+    val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+    val data = mapOf(
+        "name" to childName.trim(),
+        "birthDate" to birthDate,
+        "age" to calculateAgeYears(birthDate),
+        "gender" to childGender,
+        "description" to description,
+        "imagePath" to (imagePath ?: ""),
+        "preferences" to preferences,
+        "updatedAt" to System.currentTimeMillis()
+    )
+
+    FirebaseFirestore.getInstance()
+        .collection("users")
+        .document(uid)
+        .collection("children")
+        .document("primary")
+        .set(data, SetOptions.merge())
+}
+
+private fun calculateAgeYears(birthDate: String): Int {
+    return runCatching {
+        val parsedDate = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(birthDate) ?: return 0
+        val birth = Calendar.getInstance().apply { time = parsedDate }
+        val today = Calendar.getInstance()
+        var age = today.get(Calendar.YEAR) - birth.get(Calendar.YEAR)
+        if (
+            today.get(Calendar.DAY_OF_YEAR) < birth.get(Calendar.DAY_OF_YEAR) &&
+            today.get(Calendar.YEAR) == birth.get(Calendar.YEAR) + age
+        ) {
+            age--
+        }
+        age.coerceAtLeast(0)
+    }.getOrDefault(0)
 }
 
 @Composable
