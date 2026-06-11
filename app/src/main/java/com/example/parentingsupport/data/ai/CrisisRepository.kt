@@ -6,6 +6,6 @@ class CrisisRepository {
         val response = StoryRetrofitInstance.api.generateCrisisHelp(
             CrisisRequest(situation = situation)
         )
-        return response.response
+        return response.response ?: response.answer.orEmpty()
     }
 }

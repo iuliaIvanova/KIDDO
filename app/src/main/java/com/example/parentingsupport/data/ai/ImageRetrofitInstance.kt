@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit
 
 object ImageRetrofitInstance {
 
-    private const val BASE_URL = "http://10.65.52.46:8000/"
+    private const val BASE_URL = "http://10.158.115.46:3000/"
 
     private val okHttpClient = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)

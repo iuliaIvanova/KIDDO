@@ -14,15 +14,11 @@ data class RegisterUiState(
     val lastName: String = "",
     val acceptTerms: Boolean = false,
     val acceptMarketing: Boolean = false,
-
     val phonePrefix: String = "+40",
     val phoneNumber: String = "",
-
     val profileType: ProfileType? = null,
-
     val email: String = "",
     val password: String = "",
-
     val isLoading: Boolean = false,
     val errorMessage: String? = null
 )
@@ -134,7 +130,7 @@ class RegisterViewModel : ViewModel() {
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        errorMessage = "Nu s-a putut crea contul."
+                        errorMessage = "The acccount could not be created."
                     )
                 }
                 return@addOnSuccessListener
@@ -179,3 +175,4 @@ class RegisterViewModel : ViewModel() {
         }
     }
 }
+

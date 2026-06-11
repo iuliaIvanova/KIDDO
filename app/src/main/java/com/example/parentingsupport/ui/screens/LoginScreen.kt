@@ -58,7 +58,7 @@ fun LoginScreen(navController: NavController) {
     val auth = remember { FirebaseAuth.getInstance() }
 
     var email by remember { mutableStateOf("ivanovaiulia062@gmail.com") }
-    var password by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("qtUTVF7J5CL9qh2") }
     var passwordVisible by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(false) }

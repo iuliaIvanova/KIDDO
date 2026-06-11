@@ -11,12 +11,12 @@ import retrofit2.http.Part
 interface ImageApi {
 
     @Multipart
-    @POST("transformToCartoon")
+    @POST("generate")
     suspend fun transformToCartoon(
         @Part photo: MultipartBody.Part
     ): Response<ResponseBody>
 
-    @POST("generateChildImage")
+    @POST("generate-child-image")
     suspend fun generateChildImage(
         @Body request: ImageGenerateRequest
     ): Response<ResponseBody>

@@ -31,8 +31,11 @@ import androidx.navigation.NavController
 import com.example.parentingsupport.navigation.Routes
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.SetOptions
 import android.widget.Toast
 import androidx.compose.ui.platform.LocalContext
+import java.util.UUID
 
 
 
@@ -386,15 +389,18 @@ fun JournalEntryScreen4(navController: NavController) {
                 val didntHelp = journalState.get<String>("journal_didnt_help") ?: ""
                 val biggestDifference = journalState.get<String>("journal_biggest_difference") ?: ""
 
-                val userId = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
-
-                Toast.makeText(
-                    context,
-                    "UserId: $userId",
-                    Toast.LENGTH_LONG
-                ).show()
+                val userId = FirebaseAuth.getInstance().currentUser?.uid
+                if (userId == null) {
+                    Toast.makeText(
+                        context,
+                        "Please sign in before saving a journal entry.",
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@Button
+                }
 
                 val entry = hashMapOf(
+                    "id" to UUID.randomUUID().toString(),
                     "userId" to userId,
                     "emotions" to emotions,
                     "note" to note,
@@ -420,25 +426,31 @@ fun JournalEntryScreen4(navController: NavController) {
                     "saveForecast" to saveForecast
                 )
 
-                FirebaseFirestore.getInstance()
-                    .collection("journal_entries")
-                    .add(entry)
-                    .addOnSuccessListener {
-                        Toast.makeText(context, "Saved successfully 💜", Toast.LENGTH_SHORT).show()
+                JournalLocalStore.saveEntry(context, userId, entry)
 
-                        navController.navigate(Routes.JOURNAL) {
-                            popUpTo(Routes.JOURNAL) {
-                                inclusive = false
-                            }
-                            launchSingleTop = true
-                        }
+                Toast.makeText(context, "Saved successfully 💜", Toast.LENGTH_SHORT).show()
+
+                navController.navigate(Routes.JOURNAL) {
+                    popUpTo(Routes.JOURNAL) {
+                        inclusive = false
                     }
-                    .addOnFailureListener { e ->
-                        Toast.makeText(
-                            context,
-                            "Save failed: ${e.message}",
-                            Toast.LENGTH_LONG
-                        ).show()
+                    launchSingleTop = true
+                }
+
+                FirebaseFirestore.getInstance()
+                    .collection("users")
+                    .document(userId)
+                    .collection("children")
+                    .document("primary")
+                    .set(
+                        mapOf(
+                            "journalEntries" to FieldValue.arrayUnion(entry),
+                            "journalUpdatedAt" to System.currentTimeMillis()
+                        ),
+                        SetOptions.merge()
+                    )
+                    .addOnFailureListener {
+                        // Local save already succeeded. Cloud sync can be retried after Firestore rules allow it.
                     }
             },
             modifier = Modifier

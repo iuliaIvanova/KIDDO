@@ -43,6 +43,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -55,6 +56,8 @@ import com.example.parentingsupport.ui.components.BottomNavBar
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import java.util.Calendar
+import java.text.SimpleDateFormat
+import java.util.Locale
 import kotlin.math.abs
 
 private val BeigeBackground = Color(0xFFF6F1E8)
@@ -126,6 +129,7 @@ private data class StudyUi(
 
 @Composable
 fun BrainDevelopmentScreen(navController: NavController) {
+    val context = LocalContext.current
     val stages = remember { brainStages() }
     val dailySeed = remember { Calendar.getInstance().get(Calendar.DAY_OF_YEAR) }
 
@@ -137,9 +141,9 @@ fun BrainDevelopmentScreen(navController: NavController) {
 
 
     var parentName by remember { mutableStateOf("Parent") }
-    var childName by remember { mutableStateOf("Child") }
+    var childName by remember { mutableStateOf("Your child") }
     var childId by remember { mutableStateOf<String?>(null) }
-    var childAgeText by remember { mutableStateOf("2 years 4 months") }
+    var childAgeText by remember { mutableStateOf("No age yet") }
     var brainStateLoadedForChild by remember { mutableStateOf<String?>(null) }
 
     val stage = stages[selectedStage]
@@ -151,6 +155,16 @@ fun BrainDevelopmentScreen(navController: NavController) {
 
 
     LaunchedEffect(Unit) {
+        ChildProfileLocalStore.load(context)?.let { localChild ->
+            localChild.brainString("name").takeIf { it.isNotBlank() }?.let { childName = it }
+            val localAgeYears = localChild.brainNumber("age")?.toInt()
+            childAgeText = formatBrainChildAge(
+                birthDate = localChild.brainString("birthDate").takeIf { it.isNotBlank() },
+                ageYears = localAgeYears
+            )
+            localAgeYears?.let { selectedStage = stageIndexForAge(it) }
+        }
+
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
         val db = FirebaseFirestore.getInstance()
 
@@ -167,13 +181,9 @@ fun BrainDevelopmentScreen(navController: NavController) {
                     childId = loadedChildId
                     childName = primaryDoc.getString("name") ?: "Child"
 
+                    val birthDate = primaryDoc.getString("birthDate")
                     val ageYears = primaryDoc.getLong("age")?.toInt()
-                    childAgeText = when (ageYears) {
-                        0 -> "under 1 year"
-                        1 -> "1 year"
-                        null -> "2 years 4 months"
-                        else -> "$ageYears years"
-                    }
+                    childAgeText = formatBrainChildAge(birthDate, ageYears)
                     ageYears?.let { selectedStage = stageIndexForAge(it) }
                     loadBrainStateForChild(uid, loadedChildId) { mood, activityTitle ->
                         if (brainStateLoadedForChild != loadedChildId) {
@@ -189,13 +199,9 @@ fun BrainDevelopmentScreen(navController: NavController) {
                         childId = loadedChildId
                         childName = childDoc?.getString("name") ?: "Child"
 
+                        val birthDate = childDoc?.getString("birthDate")
                         val ageYears = childDoc?.getLong("age")?.toInt()
-                        childAgeText = when (ageYears) {
-                            0 -> "under 1 year"
-                            1 -> "1 year"
-                            null -> "2 years 4 months"
-                            else -> "$ageYears years"
-                        }
+                        childAgeText = formatBrainChildAge(birthDate, ageYears)
                         ageYears?.let { selectedStage = stageIndexForAge(it) }
                         loadBrainStateForChild(uid, loadedChildId) { mood, activityTitle ->
                             if (brainStateLoadedForChild != loadedChildId.orEmpty()) {
@@ -3416,4 +3422,49 @@ private fun brainStages(): List<BrainStageUi> {
             )
         )
     )
+}
+
+private fun Map<String, Any>.brainString(key: String): String {
+    return this[key] as? String ?: ""
+}
+
+private fun Map<String, Any>.brainNumber(key: String): Number? {
+    return this[key] as? Number
+}
+
+private fun formatBrainChildAge(birthDate: String?, ageYears: Int?): String {
+    val parsed = birthDate
+        ?.takeIf { it.isNotBlank() }
+        ?.let { runCatching { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).parse(it) }.getOrNull() }
+
+    if (parsed != null) {
+        val birth = Calendar.getInstance().apply { time = parsed }
+        val today = Calendar.getInstance()
+        var years = today.get(Calendar.YEAR) - birth.get(Calendar.YEAR)
+        var months = today.get(Calendar.MONTH) - birth.get(Calendar.MONTH)
+
+        if (today.get(Calendar.DAY_OF_MONTH) < birth.get(Calendar.DAY_OF_MONTH)) {
+            months -= 1
+        }
+        if (months < 0) {
+            years -= 1
+            months += 12
+        }
+
+        years = years.coerceAtLeast(0)
+        months = months.coerceAtLeast(0)
+
+        return when {
+            years == 0 && months == 0 -> "under 1 month"
+            years == 0 -> "$months ${brainPlural(months, "month")}"
+            months == 0 -> "$years ${brainPlural(years, "year")}"
+            else -> "$years ${brainPlural(years, "year")} $months ${brainPlural(months, "month")}"
+        }
+    }
+
+    return ageYears?.let { "$it ${brainPlural(it, "year")}" } ?: "No age yet"
+}
+
+private fun brainPlural(value: Int, word: String): String {
+    return if (value == 1) word else "${word}s"
 }

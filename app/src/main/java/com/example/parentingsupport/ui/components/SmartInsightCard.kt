@@ -133,21 +133,6 @@ fun SmartInsightCard(
                         }
                     }
 
-                    if (childAge != null) {
-                        Surface(
-                            shape = RoundedCornerShape(18.dp),
-                            color = Color(0xFFF2E9FF),
-                            border = BorderStroke(1.dp, Border)
-                        ) {
-                            Text(
-                                text = "For ages\n$childAge",
-                                color = TextDark,
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                            )
-                        }
-                    }
                 }
 
                 Spacer(Modifier.height(26.dp))

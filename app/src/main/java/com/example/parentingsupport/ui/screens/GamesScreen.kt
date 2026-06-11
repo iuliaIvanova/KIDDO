@@ -17,14 +17,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.CheckBoxOutlineBlank
-import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -32,7 +30,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateListOf
@@ -48,7 +45,12 @@ import androidx.navigation.NavController
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import com.example.parentingsupport.navigation.Routes
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.layout.offset
+import com.example.parentingsupport.R
+import androidx.compose.ui.unit.sp
 
 private val ScreenBackground = Color(0xFFF6F1E8)
 private val CardWhite = Color(0xFFFFFCFA)
@@ -245,88 +247,52 @@ private fun HeaderSection(
             colors = CardDefaults.cardColors(containerColor = Color(0xFFE6DDF8)),
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(205.dp)
+                    .padding(horizontal = 22.dp)
             ) {
-                Text(
-                    text = "Let’s find fun games\nfor your child ✨",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
-                )
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                Text(
-                    text = "Tell me what your child is interested in today!",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
-                )
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                ChildInfoCard(
-                    childName = childName,
-                    childAge = childAge
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChildInfoCard(
-    childName: String,
-    childAge: Int
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(
-                modifier = Modifier.size(52.dp),
-                shape = CircleShape,
-                color = PurpleVeryLight
-            ) {
-                Box(contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .padding(start = 12.dp)
+                        .width(180.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
                     Text(
-                        text = "👧",
-                        style = MaterialTheme.typography.titleLarge
+                        text = "Let’s find fun\ngames for\nyour child ✨",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = TextPrimary,
+                        lineHeight = 23.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    Text(
+                        text = "Tell me what your child\nis interested in today!",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextPrimary.copy(alpha = 0.75f),
+                        lineHeight = 15.sp
                     )
                 }
-            }
 
-            Spacer(modifier = Modifier.width(12.dp))
-
-            Column(
-                modifier = Modifier.weight(1f)
-            ) {
-                Text(
-                    text = "$childName, $childAge years old",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = TextPrimary,
-                    fontWeight = FontWeight.SemiBold
-                )
-
-                Spacer(modifier = Modifier.height(4.dp))
-
-                Text(
-                    text = "Based on your choices, we'll suggest fun games that match $childName's favorite activities.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = TextSecondary
+                Image(
+                    painter = painterResource(id = R.drawable.boy2_hero),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(248.dp)
+                        .height(208.dp)
+                        .offset(x = 22.dp, y = 10.dp),
+                    contentScale = ContentScale.Fit
                 )
             }
         }
+        }
     }
-}
+
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -405,8 +371,9 @@ private fun GameCheckboxItem(
             ) {
                 Text(
                     text = "$title $emoji",
-                    style = MaterialTheme.typography.titleMedium,
+
                     color = TextPrimary,
+
                     fontWeight = FontWeight.SemiBold
                 )
 

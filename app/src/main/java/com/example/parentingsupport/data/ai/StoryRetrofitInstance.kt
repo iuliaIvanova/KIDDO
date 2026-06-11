@@ -7,7 +7,7 @@ import java.util.concurrent.TimeUnit
 
 object StoryRetrofitInstance {
 
-    private const val BASE_URL = "http://10.65.52.46:8001/"
+    private const val BASE_URL = "http://10.158.115.46:8001/"
 
     private val okHttpClient = OkHttpClient.Builder()
         .connectTimeout(60, TimeUnit.SECONDS)

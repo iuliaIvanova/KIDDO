@@ -23,13 +23,13 @@ import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
 import com.example.parentingsupport.R
 import androidx.compose.runtime.remember
 import com.example.parentingsupport.navigation.Routes
 import androidx.compose.runtime.*
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
-import com.google.firebase.firestore.Query
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -49,6 +49,7 @@ private val JournalYellow = Color(0xFFFFF0C8)
 
 data class JournalEntry(
     val id: String = "",
+    val userId: String = "",
     val emotions: List<String> = emptyList(),
     val note: String = "",
     val place: String = "",
@@ -62,50 +63,73 @@ data class JournalEntry(
     val forecastInsight: String = "",
     val createdAt: Long = 0L
 )
+
+fun journalEntriesDocument(userId: String) = FirebaseFirestore.getInstance()
+    .collection("users")
+    .document(userId)
+    .collection("children")
+    .document("primary")
+
+fun Any?.toJournalEntry(ownerId: String): JournalEntry? {
+    val map = this as? Map<*, *> ?: return null
+    return JournalEntry(
+        id = map.journalString("id").ifBlank { return null },
+        userId = map.journalString("userId").ifBlank { ownerId },
+        emotions = map.journalStringList("emotions"),
+        note = map.journalString("note"),
+        place = map.journalString("place"),
+        whatHappened = map.journalString("whatHappened"),
+        outcome = map.journalString("outcome"),
+        intensity = map.journalString("intensity"),
+        triggers = map.journalStringList("triggers"),
+        duration = map.journalString("duration"),
+        recoverySpeed = map.journalString("recoverySpeed"),
+        forecastTitle = map.journalString("forecastTitle"),
+        forecastInsight = map.journalString("forecastInsight"),
+        createdAt = map.journalLong("createdAt")
+    )
+}
+
+fun Map<*, *>.journalString(key: String): String = this[key] as? String ?: ""
+
+fun Map<*, *>.journalStringList(key: String): List<String> =
+    (this[key] as? List<*>)
+        ?.filterIsInstance<String>()
+        .orEmpty()
+
+fun Map<*, *>.journalLong(key: String): Long {
+    return when (val value = this[key]) {
+        is Number -> value.toLong()
+        else -> 0L
+    }
+}
+
+fun Map<*, *>.journalFloatList(key: String): List<Float> =
+    (this[key] as? List<*>)
+        ?.mapNotNull { (it as? Number)?.toFloat() }
+        .orEmpty()
+
 @Composable
 fun JournalScreen(navController: NavController) {
     var entries by remember { mutableStateOf<List<JournalEntry>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var refreshKey by remember { mutableStateOf(0) }
+    val context = LocalContext.current
 
-    val userId = FirebaseAuth.getInstance().currentUser?.uid ?: "guest"
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
 
-    LaunchedEffect(userId) {
+    LaunchedEffect(userId, refreshKey) {
+        if (userId == null) {
+            isLoading = false
+            return@LaunchedEffect
+        }
 
-        val listener = FirebaseFirestore.getInstance()
-            .collection("journal_entries")
-            .whereEqualTo("userId", userId)
-            .orderBy("createdAt", Query.Direction.DESCENDING)
-            .addSnapshotListener { result, error ->
+        entries = JournalLocalStore
+            .loadEntries(context, userId)
+            .mapNotNull { it.toJournalEntry(userId) }
+            .sortedByDescending { it.createdAt }
 
-                if (error != null) {
-                    isLoading = false
-                    return@addSnapshotListener
-                }
-
-                if (result != null) {
-
-                    entries = result.documents.map { doc ->
-
-                        JournalEntry(
-                            id = doc.id,
-                            emotions = doc.get("emotions") as? List<String> ?: emptyList(),
-                            note = doc.getString("note") ?: "",
-                            place = doc.getString("place") ?: "",
-                            whatHappened = doc.getString("whatHappened") ?: "",
-                            outcome = doc.getString("outcome") ?: "",
-                            intensity = doc.getString("intensity") ?: "",
-                            triggers = doc.get("triggers") as? List<String> ?: emptyList(),
-                            duration = doc.getString("duration") ?: "",
-                            recoverySpeed = doc.getString("recoverySpeed") ?: "",
-                            forecastTitle = doc.getString("forecastTitle") ?: "",
-                            forecastInsight = doc.getString("forecastInsight") ?: "",
-                            createdAt = doc.getLong("createdAt") ?: 0L
-                        )
-                    }
-
-                    isLoading = false
-                }
-            }
+        isLoading = false
     }
     Column(
         modifier = Modifier
@@ -163,6 +187,12 @@ fun JournalScreen(navController: NavController) {
         } else {
             RecentEntriesSection(
                 entries = entries,
+                onEntryClick = { entry ->
+                    navController.navigate("${Routes.JOURNAL_ENTRY_DETAIL}/${entry.id}")
+                },
+                onEntryDeleted = {
+                    refreshKey++
+                },
                 onViewAll = {
                     navController.navigate(Routes.JOURNAL_ALL_ENTRIES)
                 }
@@ -171,7 +201,7 @@ fun JournalScreen(navController: NavController) {
 
         Spacer(modifier = Modifier.height(18.dp))
 
-        WhatToWriteCard()
+        PremiumJournalPromptsCard()
 
         Spacer(modifier = Modifier.height(18.dp))
 
@@ -183,6 +213,8 @@ fun JournalScreen(navController: NavController) {
 @Composable
 private fun RecentEntriesSection(
     entries: List<JournalEntry>,
+    onEntryClick: (JournalEntry) -> Unit,
+    onEntryDeleted: () -> Unit,
     onViewAll: () -> Unit
 ) {
     Column {
@@ -210,16 +242,28 @@ private fun RecentEntriesSection(
         Spacer(modifier = Modifier.height(12.dp))
 
         entries.take(3).forEach { entry ->
-            JournalEntryCard(entry = entry)
+            JournalEntryCard(
+                entry = entry,
+                onClick = { onEntryClick(entry) },
+                onDeleted = onEntryDeleted
+            )
             Spacer(modifier = Modifier.height(10.dp))
         }
     }
 }
 
 @Composable
-fun JournalEntryCard(entry: JournalEntry) {
+fun JournalEntryCard(
+    entry: JournalEntry,
+    onClick: () -> Unit = {},
+    onDeleted: () -> Unit = {}
+) {
+    val context = LocalContext.current
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onClick() },
         shape = RoundedCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 3.dp),
@@ -312,11 +356,8 @@ fun JournalEntryCard(entry: JournalEntry) {
                             Text("Delete")
                         },
                         onClick = {
-
-                            FirebaseFirestore.getInstance()
-                                .collection("journal_entries")
-                                .document(entry.id)
-                                .delete()
+                            JournalLocalStore.deleteEntry(context, entry.userId, entry.id)
+                            onDeleted()
 
                             expanded = false
                         }
@@ -511,6 +552,119 @@ private fun EmptyJournalCard(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PremiumJournalPromptsCard() {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp),
+        border = BorderStroke(1.dp, Color(0xFFECE5F5))
+    ) {
+        Column(
+            modifier = Modifier
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFFFFFCFA),
+                            Color(0xFFFFEEF4),
+                            Color(0xFFEAF8EF)
+                        )
+                    )
+                )
+                .padding(18.dp)
+        ) {
+            Text(
+                text = "Need a writing idea?",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = JournalTextPrimary
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = "Pick one small thing from today. The best entries are simple and honest.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = JournalTextSecondary,
+                lineHeight = 20.sp
+            )
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            PremiumJournalPromptItem(
+                emoji = "🙂",
+                title = "What feeling showed up?",
+                subtitle = "Name the emotion and the moment it started.",
+                color = Color(0xFFFFF0C8)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            PremiumJournalPromptItem(
+                emoji = "⚡",
+                title = "What changed the mood?",
+                subtitle = "Noise, transition, hunger, tiredness or a new place.",
+                color = Color(0xFFFFE6DD)
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            PremiumJournalPromptItem(
+                emoji = "✨",
+                title = "What helped even a little?",
+                subtitle = "A sentence, hug, break, routine or distraction.",
+                color = Color(0xFFECE2FF)
+            )
+        }
+    }
+}
+
+@Composable
+private fun PremiumJournalPromptItem(
+    emoji: String,
+    title: String,
+    subtitle: String,
+    color: Color
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(Color.White.copy(alpha = 0.66f), RoundedCornerShape(22.dp))
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            modifier = Modifier.size(52.dp),
+            shape = RoundedCornerShape(18.dp),
+            color = color
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Text(
+                    text = emoji,
+                    style = MaterialTheme.typography.titleLarge
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.width(12.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.ExtraBold,
+                color = JournalTextPrimary
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = JournalTextSecondary,
+                lineHeight = 19.sp
+            )
         }
     }
 }

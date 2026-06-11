@@ -2,6 +2,7 @@ package com.example.parentingsupport.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -45,9 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
+import com.example.parentingsupport.R
 import com.example.parentingsupport.navigation.Routes
 import com.example.parentingsupport.ui.screens.SharedTopTabs
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -284,30 +290,47 @@ private fun ActivitiesHeaderSection(
             colors = CardDefaults.cardColors(containerColor = Color(0xFFE6DDF8)),
             elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
         ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(180.dp)
+                    .padding(horizontal = 22.dp)
             ) {
+                Image(
+                    painter = painterResource(id = R.drawable.girl1),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .align(Alignment.CenterStart)
+                        .width(194.dp)
+                        .height(194.dp)
+                        .offset(x = (-30).dp, y = 8.dp),
+                    contentScale = ContentScale.Fit
+                )
+
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .width(178.dp),
+                    horizontalAlignment = Alignment.Start
+                ) {
                 Text(
                     text = "Let’s find fun activities\nfor your child ✨",
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = TextPrimary
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = TextPrimary,
+                    lineHeight = 23.sp
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
 
                 Text(
-                    text = "Tell us about $childName’s hobbies to personalize activity recommendations.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = TextSecondary
+                    text = "Tell us about your child's hobbies to personalize activity recommendations.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextPrimary.copy(alpha = 0.74f),
+                    lineHeight = 15.sp
                 )
 
-                Spacer(modifier = Modifier.height(16.dp))
-
-                ChildActivityInfoCard(
-                    childName = childName,
-                    childAge = childAge
-                )
+                }
             }
         }
     }

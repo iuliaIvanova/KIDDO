@@ -86,7 +86,7 @@ fun RecommendationsScreen(navController: NavController) {
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "Perfect picks for $childName ✨",
+            text = "Perfect picks for your child ✨",
             style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Bold,
             color = TextPrimary

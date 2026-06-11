@@ -151,13 +151,6 @@ fun JournalEntryScreen(navController: NavController) {
                 )
             }
 
-            Image(
-                painter = painterResource(id = R.drawable.child),
-                contentDescription = "Mother and child",
-                modifier = Modifier
-                    .size(130.dp)
-                    .clip(RoundedCornerShape(28.dp))
-            )
         }
 
         Spacer(modifier = Modifier.height(18.dp))

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material.icons.filled.KeyboardArrowRight
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -31,12 +32,9 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import com.example.parentingsupport.R
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -73,13 +71,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
-import coil.compose.AsyncImage
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.rememberCoroutineScope
 import java.util.Locale
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import androidx.compose.foundation.layout.offset
 
 private val ScreenBg = Color(0xFFF6F1E8)
 private val CardWhite = Color(0xFFFFFCF8)
@@ -150,34 +146,47 @@ fun StoriesScreen(navController: NavController) {
                 imageRes = R.drawable.pirat,
                 defaultPrompt = "My child wants a story about a brave little pirate searching for a magical treasure island.",
                 storyText = """
-The Little Pirate and the Golden Shell 🏴‍☠️🐚
+🏴‍☠️ Pirate Adventure
 
-Leo was a little pirate with a happy parrot named Coco 🦜
+Leo was a tiny pirate with a big smile and a little parrot named Coco. 🦜🌊
 
-One sunny day, Leo sailed on the shiny blue sea 🌊
+Every morning, they sailed across the sparkling blue sea searching for treasure.
 
-Suddenly, he heard a tiny sound.
+One sunny day, Leo found an old bottle floating in the water.
 
-“Help!” said a little turtle 🐢
+Inside was a treasure map. ✨
 
-The turtle could not reach the water.
+“Let’s go!” Leo laughed excitedly.
 
-Leo jumped down from his boat.
-He gently picked up the turtle.
-He carried it to the sea.
+Soon, they sailed past singing whales and sleepy turtles. 🐋🐢
 
-The turtle smiled.
-“Thank you, Pirate Leo!”
+But suddenly—
 
-Coco flapped his wings happily.
+CRASH! 💨
 
-Leo found a shiny golden shell in the sand ✨
+A small boat hit the rocks nearby.
 
-But the best treasure was not the shell.
+Inside sat another little pirate who looked scared and sad.
 
-The best treasure was helping a friend.
+Leo looked at the treasure map… then at the little pirate.
 
-And Leo smiled all the way home.
+Without waiting, he jumped into action and helped repair the broken boat. 🛠️💛
+
+“Thank you,” the little pirate smiled warmly.
+
+As the sun began to set, something magical happened.
+
+Under the boat, Leo discovered a tiny treasure chest filled with glowing seashells and golden stars. ✨🌟
+
+Leo giggled happily.
+
+“The best treasure,” he said softly,
+“is helping others.”
+
+That evening, Leo and Coco sailed into the golden sunset, sharing kindness wherever they went. 🌈🌊
+
+🌟 Moral
+Kindness is the greatest treasure of all. 💛
         """.trimIndent(),
                 lesson = "🌟 True courage means helping others."
             ),
@@ -193,50 +202,66 @@ And Leo smiled all the way home.
                 imageRes = R.drawable.dino1,
                 defaultPrompt = "My child wants a story about a friendly dinosaur and a magical jungle adventure.",
                 storyText = """
-The Friendly Dinosaur 🦖🌿
+🦖 Dinosaur Discovery
 
-In a bright green jungle full of giant trees and fluttering butterflies 🦋 lived a curious little explorer named Emma.
+Lily and Max loved exploring the jungle together. 🌿✨
 
-Emma loved adventures. She loved listening to the wind in the trees and imagining that every leaf was whispering a secret.
+One sunny morning, they followed a sparkling river deep into the forest.
 
-One day, while following a trail of golden flowers, she heard a tiny sound behind a bush.
+Suddenly—
 
-“Rooo?” came a soft little voice.
+CRACK! 🌿
 
-Emma carefully moved the leaves aside and found a baby dinosaur with shiny green skin and kind round eyes.
+A bush began to shake.
 
-“I’m Zibo,” said the dinosaur.
-“I got lost... and I’m scared.”
+Slowly, a tiny green dinosaur peeked out from behind the leaves. 🦖💚
 
-Emma smiled gently.
-“That’s okay,” she said. “Sometimes I feel scared too.”
+He had shiny eyes, tiny feet, and the sweetest little smile.
 
-So the two new friends began walking together through the jungle 🌴
-They crossed a sparkling stream 🌊
-They climbed soft mossy rocks 🪨
-They watched colorful birds flying overhead 🐦
+“Hello,” he whispered shyly.
+“My name is Dino.”
 
-As the sun began to set, the shadows grew longer.
+Lily and Max looked at each other in surprise.
 
-Zibo trembled.
-“I don’t like the dark,” he whispered.
+“A real dinosaur?!” Max gasped.
 
-Emma took his tiny dinosaur hand.
-“You’re not alone,” she said.
+Soon, the three new friends explored magical waterfalls, glowing caves, and giant colorful flowers together. 🌈✨
 
-They sat together under a glowing tree while fireflies danced around them like floating stars ✨ Soon, the jungle no longer felt scary at all.
+But as dark clouds filled the sky…
 
-Then, in the distance, they heard a happy dinosaur call.
-Zibo’s family had been searching for him!
+BOOM! ⛈️
 
-Before leaving, Zibo hugged Emma tightly.
+Thunder rumbled loudly through the jungle.
 
-“You helped me feel brave,” he said.
+Max became scared.
 
-Emma smiled.
-“And you helped me discover a wonderful friend.”
+Dino gently smiled and placed his tiny paw on Max’s shoulder.
 
-From that day on, Emma always believed that the best adventures are the ones you share with a friend. 💚
+“It’s okay to feel afraid sometimes,” he said softly.
+“Friends help each other feel brave.”
+
+Together, they crossed a shaky wooden bridge above a rushing river. 🌉💛
+
+Step by step…
+Slowly and carefully…
+
+They made it safely across.
+
+And when they reached the other side, warm golden sunlight filled the jungle once again. ☀️✨
+
+That evening, glowing fireflies danced around the trees like tiny stars.
+
+Before saying goodbye, Dino gave Max a sparkling crystal.
+
+“So you always remember,” Dino whispered,
+“that brave hearts grow stronger with friends beside them.” 💚
+
+Max smiled happily as the jungle glowed softly around them.
+
+Because every adventure feels less scary with good friends nearby. 🌟
+
+🌟 Moral
+True friends help us feel brave, safe, and loved. 💛
         """.trimIndent(),
                 lesson = "🌟 Friends make fears feel smaller."
             ),
@@ -252,44 +277,61 @@ From that day on, Emma always believed that the best adventures are the ones you
                 imageRes = R.drawable.cosmonaut,
                 defaultPrompt = "My child wants a story about a magical rocket and a journey through space.",
                 storyText = """
-The Rocket to the Laughing Planet 🚀⭐
+🚀 Space Journey
 
-Tom loved looking at the stars every night. He wondered if planets had songs, if moons could glow brighter when children smiled, and if rockets ever got lonely.
+Leo dreamed of visiting the stars every single night. 🌙✨
 
-One evening, as Tom tucked his favorite toy rocket under his arm, it suddenly blinked with silver light.
+One evening, he climbed into his tiny rocket ship with his little robot friend, Beep. 🤖💙
 
-“Ready for launch?” it asked.
+“Ready for takeoff?” Beep beeped excitedly.
 
-Tom gasped.
-“Yes!”
+Leo smiled.
 
-WHOOSH! 🚀
+“Ready!”
 
-The rocket zoomed past stars, past moons, past colorful planets and glittering comets ☄️ until it landed on a soft, bouncy planet where everyone laughed like music.
+3… 2… 1…
 
-Tiny aliens bounced happily all around him.
+WHOOSH! 🚀✨
 
-“Why is everyone so cheerful here?” Tom asked.
+The rocket zoomed high above the clouds and into sparkling space.
 
-A little alien smiled.
-“Because on this planet, we always help one another.”
+Outside the window, colorful planets glowed like giant marbles. 🪐🌈
 
-Just then, Tom noticed a small robot sitting sadly beside a rock 🤖
-Its wheel had fallen off.
+Leo and Beep floated happily past shooting stars and shiny moons.
 
-Tom knelt beside it and carefully fixed the wheel back in place.
+Soon, they landed on a magical planet filled with glowing crystal trees and floating lights. ✨
 
-The robot beeped with joy.
-The aliens clapped.
-The whole planet sparkled brighter ✨
+Everything felt quiet and beautiful.
 
-The alien king smiled at Tom.
-“You brought kindness with you. That is the strongest fuel in the universe.”
+But suddenly, Beep’s lights began to flicker.
 
-When Tom returned home, the stars outside his window looked even more magical than before.
+“Oh no…” Leo whispered.
+“Your battery is running out.”
 
-And every time he looked up at the sky, he remembered:
-the most beautiful worlds are the ones filled with kindness. 🌌
+The little robot looked worried.
+
+Leo took a deep breath and looked around carefully.
+
+Then he spotted a glowing energy crystal hidden between the rocks. 💎🌟
+
+“Maybe this will help!”
+
+Carefully, Leo placed the crystal inside Beep’s tiny backpack.
+
+BEEP! 💙
+
+The robot lit up brightly again.
+
+“You saved me!” Beep cheered happily.
+
+Leo laughed and hugged his little robot friend tightly.
+
+As they flew home through the glittering stars, Leo smiled softly.
+
+Because the greatest adventures happen when we help our friends and never stop believing in ourselves. 🚀✨
+
+🌟 Moral
+Helping others and being brave can lead to amazing adventures. 💛
         """.trimIndent(),
                 lesson = "🌟 Kindness can brighten every world."
             ),
@@ -305,36 +347,68 @@ the most beautiful worlds are the ones filled with kindness. 🌌
                 imageRes = R.drawable.fairy,
                 defaultPrompt = "My child wants a fairy tale about a magical flower, a fairy, and a valley full of light.",
                 storyText = """
-The Magic Flower 🧚🌸
+🧚‍♀️ Fairy Tale Magic
 
-In a glowing valley where soft pink clouds floated low above the hills, there lived a kind little girl named Lily.
+Luna was a little fairy with sparkling wings and a tiny silver wand. ✨🌸
 
-One evening, as the moon rose quietly into the sky, Lily noticed a tiny flower shining in the grass. It sparkled like a star fallen from the heavens ✨
+Every morning, she flew through the magical forest spreading fairy dust over flowers and sleepy trees.
 
-As she bent down to look closer, a tiny fairy appeared in a swirl of golden dust.
+One sunny day, Luna noticed something strange.
 
-“This is no ordinary flower,” said the fairy.
-“It grows brighter whenever someone chooses kindness.”
+The flowers looked sad. 🌺
+The butterflies had stopped dancing. 🦋
+And the magical forest no longer sparkled.
 
-Lily’s eyes filled with wonder.
+“Oh no…” Luna whispered softly.
 
-The next morning, she helped a tired little bird find water 🐦
-The flower glowed brighter.
+Then she heard a tiny cry nearby.
 
-Then she picked up apples for an old gardener and gave him a cheerful smile 🍎
-The flower shone even more.
+Behind a tree sat a little bunny holding a broken lantern. 🐰💧
 
-Later, she comforted a lost child who was afraid of the forest path.
-The flower glimmered so brightly it lit up the whole valley.
+“My lantern stopped glowing,” the bunny sniffled sadly.
 
-The fairy returned and smiled.
-“You have discovered the secret,” she said.
-“Real magic grows in a kind heart.”
+Luna smiled kindly.
 
-Lily held the glowing flower close and looked at the peaceful valley around her.
+“Don’t worry,” she said softly.
+“We’ll fix it together.”
 
-From then on, she knew that every small kind act could bring a little more light into the world. 💖
-        """.trimIndent(),
+So the two friends traveled through the forest searching for the missing magic. 🌿✨
+
+They crossed sparkling bridges, followed glowing fireflies, and helped every little animal they met along the way. 🌟
+
+They helped a bird fix its nest. 🐦
+They shared berries with hungry squirrels. 🍓
+And they comforted a frightened fox hiding in the rain. 🦊💛
+
+With every kind thing they did…
+
+The bunny’s lantern glowed brighter.
+
+Brighter…
+
+And brighter. ✨
+
+Suddenly—
+
+WHOOSH! 🌟
+
+Golden light filled the forest once again.
+
+The flowers bloomed beautifully. 🌸
+Butterflies danced through the air. 🦋
+And the magical trees sparkled under the glowing sky.
+
+“The magic came back!” the bunny cheered happily.
+
+Luna smiled warmly.
+
+Because she had discovered something very important:
+
+The strongest magic of all is kindness. 💛✨
+
+🌟 Moral
+Kindness and helping others can bring light and magic everywhere. 🧚‍♀️💛
+ """.trimIndent(),
                 lesson = "🌟 Kindness makes the world more magical."
             ),
 
@@ -349,41 +423,57 @@ From then on, she knew that every small kind act could bring a little more light
                 imageRes = R.drawable.petfriendly,
                 defaultPrompt = "My child wants a story about a little explorer making friends with animals in the forest.",
                 storyText = """
-Animal Friends 🐶🐱🐰
+🐾 Animal Friends
 
-In a peaceful forest where the leaves danced in the sunshine, there lived a gentle child named Mia.
+Mia and Noah loved visiting the magical forest near their home. 🌿✨
 
-Mia loved animals more than anything. She always listened for birdsong, watched squirrels hop through branches, and smiled at every tiny creature she met.
+Every morning, friendly little animals waited there to play with them. 🐰🐶🐱
 
-One morning, while walking along a flower path, she found a lost puppy 🐶, a sleepy kitten 🐱, and a shy little bunny 🐰 sitting under a tree.
+The bunnies hopped through the grass.
+The birds sang cheerful songs. 🐦
+And the tiny puppies chased butterflies under the warm sunshine. 🦋☀️
 
-They looked worried.
+But one day, Mia noticed a little hedgehog sitting all alone under a flower bush. 🦔💧
 
-“Don’t worry,” Mia said softly. “I’ll help you.”
+He looked sad and scared.
 
-She made them a cozy little resting place from leaves and wildflowers 🍃🌼
-She shared berries.
-She brought water.
-She told them funny stories until they felt safe again.
+“What’s wrong?” Noah asked gently.
 
-Soon, the puppy wagged its tail.
-The kitten purred.
-The bunny did a tiny happy hop.
+“I can’t find my family,” the tiny hedgehog whispered.
 
-Then, far away, Mia heard familiar animal calls.
-Their families were looking for them!
+Mia knelt beside him with a warm smile.
 
-One by one, the animals ran home—but before they left, they each gave Mia a loving goodbye.
+“Don’t worry,” she said softly.
+“We’ll help you.”
 
-The puppy licked her hand.
-The kitten rubbed against her shoe.
-The bunny nuzzled her gently.
+Soon, all the animal friends joined the search. 🌟
 
-Mia smiled with a warm heart.
-She had not only helped them—she had made new friends.
+The bunny sniffed the path. 🐰
+The puppy barked excitedly. 🐶
+And the little bird flew high above the trees looking for clues. 🕊️✨
 
-And the forest seemed to whisper all around her:
-kindness is the language every creature understands. 🌳💛
+Together, they crossed tiny bridges, explored flower fields, and followed sparkling footprints through the forest. 🌸🌿
+
+Then suddenly—
+
+Rustle… rustle…
+
+A family of hedgehogs appeared from behind the bushes.
+
+“There you are!” Mama Hedgehog cried happily. 💛
+
+The little hedgehog ran into her arms with a big smile.
+
+“Thank you for helping me,” he whispered warmly.
+
+As the sun began to set, the forest glowed with tiny dancing fireflies. 🌙✨
+
+Mia and Noah smiled happily at their animal friends.
+
+Because every adventure feels warmer when kindness leads the way. 🐾💛
+
+🌟 Moral
+Helping others and being kind makes everyone feel safe and loved. ✨
         """.trimIndent(),
                 lesson = "🌟 Caring creates beautiful friendships."
             ),
@@ -399,44 +489,100 @@ kindness is the language every creature understands. 🌳💛
                 imageRes = R.drawable.superhero,
                 defaultPrompt = "My child wants a superhero story about kindness being the greatest power.",
                 storyText = """
-The Small Hero 🦸✨
+🦸‍♂️ Superhero Mission
 
-Max dreamed of becoming a superhero.
+“Mommy… do superheroes only live in movies?” little Ethan asked one night while holding his teddy bear tightly. 🌙✨
 
-He imagined flying over cities, wearing a bright cape, and saving the day with incredible powers.
+His mommy smiled softly.
 
-But one morning, something surprising happened.
+“No, sweetheart,” she whispered.
+“Some superheroes are real… and they don’t always wear capes.” 💛
 
-At school, a child dropped a huge pile of books 📚
-Max hurried over and helped pick them up.
+Ethan’s eyes grew curious.
 
-Later, another child sat alone and looked sad 😢
-Max sat beside them and listened kindly.
+And that’s where tonight’s story begins… 🌟
 
-Then on the playground, a younger child felt too nervous to join a game.
-Max smiled and said,
-“Come play with us. I’ll stay with you.”
+In a bright busy city filled with tall buildings and shining lights, lived a little boy named Leo. 🏙️✨
 
-That night, as Max looked at his superhero poster, the room filled with a warm golden glow.
+Leo had a red cape, shiny boots, and a big dream:
 
-His toy hero figure shimmered and said,
-“You used your greatest power today.”
+He wanted to become a superhero.
 
-“My power?” Max asked.
+Every morning, Leo practiced his “superhero skills.”
 
-“Yes,” said the toy hero.
-“Kindness.”
+He jumped over puddles. 💦
+He rescued toys from under the couch. 🧸
+And he even helped carry groceries for his grandma. 🛍️
 
-Max looked down at his own hands and smiled.
+“Being a hero means helping others,” his mommy always said.
 
-He had not flown through the sky.
-He had not lifted cars.
-He had not shot lasers.
+One sunny afternoon, Leo was playing in the park when he heard someone crying softly nearby.
 
-But he had made people feel safe, seen, and happy.
+Under a tree sat a little girl holding a broken toy bunny. 🐰💧
 
-And in that moment, Max understood:
-being a real hero means making the world better, one kind action at a time. 🌟
+“It was my favorite toy…” she sniffled sadly.
+
+Leo looked at the broken bunny.
+
+Then he looked at the little girl’s tears.
+
+His superhero heart knew exactly what to do. 💛
+
+“Don’t worry,” Leo said kindly.
+“Super Leo is here!”
+
+The little girl giggled through her tears.
+
+Leo carefully carried the toy bunny home and spent the afternoon fixing it with glue, tape, and lots of patience. ✨
+
+But just as he finished—
+
+BOOM! ⛈️
+
+Dark clouds filled the sky.
+
+Rain began pouring across the city.
+
+People hurried everywhere trying to stay dry.
+
+As Leo looked outside, he noticed something important:
+
+An elderly man was struggling to carry his groceries through the rain. 🛍️☔
+
+Without thinking twice, Leo grabbed his tiny umbrella and ran outside.
+
+“I’ll help you!” he shouted bravely.
+
+The rain splashed around his boots as he helped carry the heavy bags safely across the street.
+
+“Thank you, little hero,” the man smiled warmly.
+
+Leo’s heart felt warm and happy inside.
+
+Later that evening, Leo returned to the park and gave the repaired bunny back to the little girl.
+
+Her eyes sparkled with joy.
+
+“You really ARE a superhero!” she cheered happily.
+
+Leo looked down at his little red cape fluttering in the wind.
+
+Maybe superheroes didn’t need to fly.
+
+Maybe they didn’t need laser eyes or giant powers.
+
+Maybe…
+
+Being kind was the greatest superpower of all. 🌟💛
+
+That night, as the stars twinkled above the city, Leo smiled sleepily in bed.
+
+Because deep inside, he finally understood something magical:
+
+Even the smallest hearts can make a very big difference. ✨🦸‍♂️
+
+🌙 Moral
+Real superheroes help others, show kindness, and make the world a happier place. 💛
         """.trimIndent(),
                 lesson = "🌟 Kindness is the greatest superpower of all."
             ),
@@ -452,43 +598,73 @@ being a real hero means making the world better, one kind action at a time. 🌟
                 imageRes = R.drawable.ocean,
                 defaultPrompt = "My child wants a story about a magical ocean, a dolphin, and a friendly sea turtle.",
                 storyText = """
-The Secret of the Ocean Kingdom 🌊🐬
+🌊 Ocean Adventure
 
-One bright morning, a cheerful little explorer named Mia put on her golden diving suit and jumped into the sparkling sea. Bloop! 💦
+“Mommy… what lives deep under the ocean?” little Ava whispered one bedtime. 🌙✨
 
-Under the water, everything shimmered blue and silver. Little fish swam past her nose 🐠, sea plants danced softly, and sunbeams twinkled through the waves.
+Her mommy smiled softly.
 
-Soon, Mia met a smiling dolphin 🐬 and a kind sea turtle 🐢
+“Far beneath the sparkling waves,” she whispered,
+“there’s a magical underwater world full of wonderful surprises…”
 
-“Welcome!” said the dolphin.
-“We need your help.”
+Ava’s eyes sparkled with excitement.
 
-The turtle pointed with his flipper toward a beautiful underwater path.
-“At the end of the coral road is the Ocean Kingdom,” he said, “but the magic pearl that lights the palace has gone missing.”
+And that’s where tonight’s story begins… 🐬💙
 
-Mia looked around in surprise.
+One sunny morning, a little explorer named Finn climbed into his tiny yellow submarine. 🌊🚤
 
-So the three friends swam together past pink coral, golden shells, and tiny seahorses. They searched beside rocks, behind seaweed, and near a sleepy starfish ⭐
+Beside him floated his best dolphin friend, Splash. 🐬✨
 
-Then Mia noticed something glowing inside a giant shell.
+“Ready for an ocean adventure?” Splash clicked happily.
 
-“The pearl!” she said.
+Finn grinned.
 
-She gently lifted it and carried it back to the ocean palace, where the pearl began to shine brighter than ever ✨
+“Ready!”
 
-The whole kingdom lit up with blue light.
-The fish danced.
-The dolphin leaped happily.
-The turtle smiled warmly.
+Down they went…
 
-“Thank you, Mia,” said the turtle.
-“You brought the light back.”
+Deeper and deeper beneath the waves.
 
-Mia laughed and looked around at the glowing sea.
-It felt like a dream.
+Outside the submarine window, colorful fish swam past glowing coral reefs. 🐠🌈
+Sea turtles drifted slowly through the water. 🐢
+Tiny bubbles floated everywhere like underwater stars. ✨
 
-And as she waved goodbye, she knew she would always remember the day she discovered the secret of the Ocean Kingdom. 💙
-        """.trimIndent(),
+Everything felt peaceful and magical.
+Soon, Finn and Splash discovered a hidden underwater cave glowing with blue crystal lights. 💎🌊
+“Wow…” Finn whispered softly.
+
+But suddenly—
+
+A tiny baby seahorse darted toward them crying. 🐴💧
+
+“My family is lost!” he sniffled sadly.
+
+Finn’s heart felt worried.
+
+“Don’t worry,” he said gently.
+“We’ll help you find them.”
+
+So the friends searched all across the ocean.
+
+They swam past dancing jellyfish. 🌟
+They crossed giant coral tunnels. 🪸
+And they followed sparkling shells along the sandy ocean floor.
+
+Finally, near a glowing reef, they heard happy voices calling.
+
+“There you are!” cried Mama Seahorse joyfully.
+The baby seahorse smiled brightly and hugged his family tightly. 💛
+“Thank you for helping me,” he whispered.
+
+As Finn watched the happy family together, his heart felt warm inside.
+
+Because the ocean’s greatest treasure wasn’t hidden gold…
+
+It was kindness and friendship. 🌊✨
+
+🌙 Moral
+Helping others and being kind makes every adventure more beautiful. 💙
+ """.trimIndent(),
                 lesson = "🌟 Helping others brings light to the world."
             ),
 
@@ -503,45 +679,58 @@ And as she waved goodbye, she knew she would always remember the day she discove
                 imageRes = R.drawable.medieval,
                 defaultPrompt = "My child wants a story about a little knight and a friendly golden dragon in a magical castle.",
                 storyText = """
-The Little Knight and the Golden Dragon 🏰🐉
+🏰 Little Knight
 
-Far beyond the hills, where castle towers touched the clouds, lived a cheerful little knight named Leo.
+“Mommy… are knights always brave?” little Noah asked softly before bedtime. ⚔️✨
 
-Leo wore shining armor, a red cape, and carried a small silver sword. But even more than adventures, Leo loved helping others.
+His mommy smiled warmly.
 
-One day, while exploring the grand castle gate, he heard a tiny sniffle.
+“Real bravery,” she whispered,
+“means helping others even when you feel afraid.”
 
-There, sitting on top of a treasure chest, was a little golden dragon with bright blue eyes.
+Noah thought quietly.
 
-“Why are you sad?” Leo asked gently.
+And that’s where tonight’s story begins… 🌙
 
-The dragon sighed.
-“I lost my lucky crystal, and now I’m afraid to fly.”
+Far away beside a shining castle, lived a little knight named Oliver. 🏰🛡️
 
-Leo smiled.
-“Then I’ll help you find it.”
+Oliver wore silver armor, tiny brown boots, and carried a wooden sword made by his grandfather.
 
-Together they searched the castle courtyard, the old stone bridge, and the garden full of roses 🌹
-They looked beside the fountain.
-They searched under the flags.
-They even peeked near the knight helmets in the great hall.
+But even though he dreamed of becoming a great knight…
+Sometimes Oliver still felt scared.
+One morning, while exploring near the castle forest, Oliver heard a strange little cry.
+“Help!”
+Behind the bushes sat a tiny golden dragon tangled in vines. 🐉💛
 
-At last, Leo spotted something sparkling between two golden coins.
+The dragon looked frightened.
 
-“Here it is!” he cried.
+“Please don’t be scared of me,” he whispered sadly.
 
-The dragon’s eyes lit up with joy.
-“My crystal!”
+Oliver’s knees trembled a little.
+He had never seen a dragon before.
 
-He held it close, flapped his tiny wings, and rose into the air with a happy laugh.
+But then he remembered what his mommy always said:
+“Kind hearts are stronger than fear.” 💛
+Slowly, Oliver stepped closer.
 
-“You are a true knight,” the dragon said.
+“It’s okay,” he said gently.
+“I’ll help you.”
 
-Leo smiled.
-“A true knight helps friends feel brave.”
+Carefully, Oliver untangled the vines while the little dragon watched nervously.
 
-From that day on, Leo and the golden dragon explored the castle together, sharing courage, laughter, and magical adventures. ✨
-        """.trimIndent(),
+“You saved me!” the dragon cheered happily.
+
+From that moment on, the two became best friends. ✨
+
+Together they explored magical forests, crossed sparkling rivers, and watched sunsets beside the castle towers.
+
+And little by little…
+Oliver stopped feeling so afraid.
+Because courage grows stronger when kindness leads the way. 🌟
+
+🌙 Moral
+Being brave means helping others, even when something feels scary. 💛
+   """.trimIndent(),
                 lesson = "🌟 Real bravery means helping someone feel safe."
             ),
 
@@ -556,46 +745,66 @@ From that day on, Leo and the golden dragon explored the castle together, sharin
                 imageRes = R.drawable.train,
                 defaultPrompt = "My child wants a story about a magical train traveling through clouds, stars, and castles.",
                 storyText = """
-The Magic Train Journey 🚂⭐
+🚂 Magic Train
 
-Noah loved trains more than anything.
+“Mommy… where do trains go at night?” little Mia whispered sleepily. 🌙✨
 
-Every day he played with his toy train and imagined wonderful places far away.
+Her mommy smiled softly.
 
-One evening, just as the sky turned pink and purple, his little train began to glow.
+“Some trains,” she whispered,
+“travel far beyond the clouds…”
 
-“Climb aboard!” said the train with a happy whistle.
+Mia’s eyes grew wide.
+And that’s where tonight’s story begins… ☁️🚂
+One magical evening, a shiny golden train appeared outside Mia’s window.
 
-Noah blinked.
-“A real magic train?”
+CHOOO! 🚂✨
 
-“Yes!” said the train.
-“Today we travel through the clouds!”
+Its windows sparkled like stars, and soft clouds swirled around the wheels.
+A smiling conductor tipped his hat.
 
-Choo-choo! 🚂
+“All aboard the Magic Train!”
 
-The train puffed shiny golden steam and rolled high into the sky. It passed soft white clouds ☁️, tall mountains ⛰️, bright stars ⭐, and even a glowing castle far away.
+Mia climbed aboard excitedly.
+Inside, the train glowed with warm golden lights. 🌟
+The seats felt soft like marshmallows. ☁️
+And tiny stars twinkled across the ceiling.
 
-Noah laughed with delight.
+Soon—
 
-But soon they saw a tiny robot sitting sadly beside the tracks.
+CHOOO!
 
-“My lantern went out,” said the robot.
-“Now I can’t see the stars.”
+The train lifted gently into the sky.
 
-Noah reached into the train and found a little golden lamp.
-“Here,” he said kindly.
+Up above the clouds they traveled, passing moonbeams, rainbow stars, and floating islands made of candy. 🌈🍭
 
-The robot smiled as the lantern lit up with warm light ✨
+Mia laughed happily as she watched magical birds soar beside the train.
 
-“Thank you,” he said.
+But suddenly, the train slowed down.
 
-The magic train whistled happily and rolled on through the sparkling sky.
+“Oh dear,” said the conductor kindly.
+“One of the little star lanterns has gone dark.”
 
-When Noah returned home, he snuggled into bed with a smile.
+Without the glowing lantern, the sky path ahead became difficult to see.
+Mia looked around carefully.
+Then she noticed a tiny fallen star hidden near the train tracks. ⭐✨
+“Maybe this can help!” she said excitedly.
 
-He had learned that the best journeys are even more magical when you help someone along the way. 💛
-        """.trimIndent(),
+The conductor smiled warmly.
+
+Together, they carefully placed the little star back into the lantern.
+
+WHOOSH! 🌟
+Golden light filled the sky once again.
+The Magic Train happily continued its journey through the clouds.
+
+And as Mia snuggled sleepily into her seat, she smiled softly.
+
+Because every magical adventure becomes brighter when we help others along the way. 🚂💛
+
+🌙 Moral
+Helping others can light the way for everyone. ✨
+""".trimIndent(),
                 lesson = "🌟 Kindness makes every journey brighter."
             ),
 
@@ -610,50 +819,79 @@ He had learned that the best journeys are even more magical when you help someon
                 imageRes = R.drawable.vrajitoare,
                 defaultPrompt = "My child wants a story about a little wizard girl learning magic at a magical school.",
                 storyText = """
-The Little Wizard Academy 🧙✨
 
-In a tall magical school with glowing windows and floating lights, there studied a bright little wizard girl named Sofia.
+🪄 Little Wizard
 
-Sofia wore a purple hat with golden stars and carried a wand that sparkled every time she smiled.
+“Mommy… can children learn magic too?” little Emma whispered one evening. ✨🌙
 
-She loved magic class, especially when books fluttered open by themselves and tiny lights danced in the air.
+Her mommy smiled gently.
 
-One day, her teacher announced:
-“Today we learn the most powerful spell of all.”
+“The most wonderful magic,” she whispered,
+“comes from curiosity, kindness, and believing in yourself.”
 
-Sofia stood tall, ready to try.
+Emma smiled sleepily.
 
-But just then, she noticed her friend Ava sitting quietly beside a bubbling potion pot.
-Ava looked worried.
+And that’s where tonight’s story begins… 🪄💜
 
-“My spell won’t work,” Ava whispered.
-“I think I’m not good enough.”
+Deep inside a glowing village stood a magical school filled with bubbling potions, floating books, and sparkling lights. ✨📚
 
-Sofia walked over and sat beside her.
-“That’s okay,” she said kindly. “We can try together.”
+There studied a little wizard named Luna.
+Luna wore a purple hat covered in tiny stars and carried a wand made from silver wood. 🌟
+Every day, Luna practiced magical spells with her fluffy owl, Pip. 🦉💛
+But there was one problem…
+Luna’s magic didn’t always work perfectly.
 
-They opened the spellbook 📖
-They stirred the potion.
-They whispered the magic words slowly.
+Sometimes flowers exploded into glitter. 🌸✨
+Sometimes her soup floated to the ceiling. 🍲
+And once, she accidentally turned her boots rainbow-colored for an entire day. 🌈👢
 
-Sofia lifted her wand and said,
-“Let kindness lead the light.” ✨
+The other students laughed gently.
 
-Suddenly, golden sparkles twirled around the room. Ava’s potion glowed. The candles shimmered. Even the little owl by the window flapped its wings proudly 🦉
+Luna felt embarrassed.
+“Maybe I’m not a very good wizard…” she whispered sadly.
+But her teacher smiled kindly.
+“The best wizards don’t become magical overnight,” he said softly.
+“They keep trying.”
 
-The teacher smiled.
-“Well done, Sofia. You remembered the secret.”
+The next morning, Luna practiced harder than ever.
 
-“The secret?” Sofia asked.
+She helped clean the classroom with tiny wind spells. 🍃
+She used magic to water the garden flowers. 🌺
+And she even helped a frightened kitten climb down from a tall tree. 🐱✨
 
-The teacher nodded.
-“The strongest magic grows when we help others believe in themselves.”
+Little by little…
+Her confidence began growing.
 
-Sofia smiled warmly at Ava.
+Then one evening, the magical school suddenly went dark.
+The floating lanterns stopped glowing.
+Everyone gasped nervously.
 
-And from that day on, Sofia knew that real magic was not only in wands and potions—
-it was also in kindness, patience, and helping a friend shine. 💜
-        """.trimIndent(),
+Luna took a deep breath.
+
+“I can help.”
+
+Carefully, she raised her wand.
+
+A tiny sparkle appeared.
+
+Then another…
+
+And another… ✨
+
+Soon, warm glowing lights filled the entire school once again.
+
+Everyone clapped happily.
+
+“You did it!” cheered Pip proudly.
+
+Luna smiled brightly.
+Because she finally understood something important:
+Real magic isn’t about being perfect.
+It’s about believing in yourself and never giving up. 🪄💛
+
+🌙 Moral
+Practice, kindness, and believing in yourself can create wonderful things. ✨
+ """.trimIndent(),
                 lesson = "🌟 The strongest magic is helping others shine."
             )
         )
@@ -863,110 +1101,120 @@ private fun StoriesTopSection(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 18.dp, vertical = 18.dp),
-        shape = RoundedCornerShape(34.dp),
-        colors = CardDefaults.cardColors(containerColor = PurpleVeryLight),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        shape = RoundedCornerShape(30.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F2FF)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = "Let’s create a story\nfor your child ✨",
-                        fontSize = 28.sp,
-                        lineHeight = 32.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = PurpleText
-                    )
-
-                    Spacer(modifier = Modifier.height(10.dp))
-
-                    Text(
-                        text = "Tell me what your child is interested in today!",
-                        fontSize = 17.sp,
-                        lineHeight = 22.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = PurpleSub
-                    )
-                }
-
-                Surface(
-                    modifier = Modifier.size(62.dp),
-                    shape = CircleShape,
-                    color = Color.White.copy(alpha = 0.55f)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.SmartToy,
-                            contentDescription = "AI",
-                            tint = PurpleSoft,
-                            modifier = Modifier.size(28.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(
+                            Color(0xFFFFFFFF),
+                            Color(0xFFF4EEFF),
+                            Color(0xFFFDF7FF)
                         )
-                    }
-                }
+                    )
+                )
+                .padding(16.dp)
+        ) {
+
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(
+                        x = 28.dp,
+                        y = (-18).dp
+                    )
+                    .size(255.dp)
+            ){
+
+                Image(
+                    painter = painterResource(id = R.drawable.boy),
+                    contentDescription = "Story Boy",
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.FillHeight
+                )
+
             }
 
-            Spacer(modifier = Modifier.height(18.dp))
+            Column {
+                Text(
+                    text = "Let’s create\na story for\nyour child",
+                    fontSize = 28.sp,
+                    lineHeight = 31.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF26145C)
+                )
 
-            PromptInputCard(
-                prompt = prompt,
-                onPromptChange = onPromptChange
-            )
+                Spacer(modifier = Modifier.height(8.dp))
 
-            Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Tell me what your child\nis interested in today!",
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF7E719F)
+                )
 
-            Button(
-                onClick = onGenerateClick,
-                enabled = !isLoading,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(60.dp),
-                shape = RoundedCornerShape(30.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = Color.Transparent,
-                    disabledContainerColor = Color.Transparent
-                ),
-                contentPadding = PaddingValues()
-            ) {
-                Box(
+                Spacer(modifier = Modifier.height(16.dp))
+
+                PromptInputCard(
+                    prompt = prompt,
+                    onPromptChange = onPromptChange
+                )
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Button(
+                    onClick = onGenerateClick,
+                    enabled = !isLoading,
                     modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            brush = Brush.horizontalGradient(
-                                listOf(PurpleLight, PurpleSoft)
-                            ),
-                            shape = RoundedCornerShape(30.dp)
-                        ),
-                    contentAlignment = Alignment.Center
+                        .fillMaxWidth()
+                        .height(54.dp),
+                    shape = RoundedCornerShape(28.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color.Transparent,
+                        disabledContainerColor = Color.Transparent
+                    ),
+                    contentPadding = PaddingValues()
                 ) {
-                    if (isLoading) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.horizontalGradient(
+                                    listOf(
+                                        Color(0xFF8B6DFF),
+                                        Color(0xFFC07CFF),
+                                        Color(0xFF6E7DFF)
+                                    )
+                                ),
+                                RoundedCornerShape(28.dp)
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (isLoading) {
                             CircularProgressIndicator(
                                 modifier = Modifier.size(22.dp),
                                 strokeWidth = 2.5.dp,
                                 color = Color.White
                             )
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Text(
-                                text = "Creating magical story...",
-                                color = Color.White,
-                                fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                        } else {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(text = "⭐", fontSize = 22.sp)
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = "Generate Story",
+                                    color = Color.White,
+                                    fontSize = 17.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
                         }
-                    } else {
-                        Text(
-                            text = "Generate Story",
-                            color = Color.White,
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.Bold
-                        )
                     }
                 }
             }
@@ -981,47 +1229,45 @@ private fun PromptInputCard(
 ) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = CardWhite),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        shape = RoundedCornerShape(26.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.95f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 5.dp)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(18.dp),
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Surface(
-                modifier = Modifier.size(58.dp),
+                modifier = Modifier.size(46.dp),
                 shape = CircleShape,
-                color = PurpleVeryLight
+                color = Color(0xFFE9DFFF)
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "👧",
-                        fontSize = 26.sp
-                    )
+                    Text(text = "👧", fontSize = 25.sp)
                 }
             }
 
-            Spacer(modifier = Modifier.width(14.dp))
+            Spacer(modifier = Modifier.width(12.dp))
 
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = "My child wants a story about...",
-                    fontSize = 15.sp,
+                    fontSize = 13.sp,
                     fontWeight = FontWeight.Bold,
-                    color = PurpleText
+                    color = Color(0xFF26145C),
+                    maxLines = 1
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(5.dp))
 
                 BasicTextField(
                     value = prompt,
                     onValueChange = onPromptChange,
                     textStyle = TextStyle(
                         color = PurpleText,
-                        fontSize = 15.sp,
+                        fontSize = 13.sp,
                         fontWeight = FontWeight.Medium
                     ),
                     modifier = Modifier.fillMaxWidth(),
@@ -1029,13 +1275,28 @@ private fun PromptInputCard(
                         if (prompt.isBlank()) {
                             Text(
                                 text = "Enter your child’s interests here...",
-                                fontSize = 15.sp,
+                                fontSize = 13.sp,
                                 color = PurpleSub
                             )
                         }
                         innerTextField()
                     }
                 )
+            }
+
+            Surface(
+                modifier = Modifier.size(38.dp),
+                shape = CircleShape,
+                color = Color(0xFFF0E7FF)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.KeyboardArrowRight,
+                        contentDescription = "Next",
+                        tint = PurpleSoft,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
         }
     }

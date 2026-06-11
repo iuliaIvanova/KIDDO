@@ -21,6 +21,7 @@ object Routes {
     const val STORIES = "stories"
     const val GAMES = "games"
     const val ACTIVITIES = "activities"
+    const val AI_COACH = "ai_coach"
     const val JOURNAL = "journal"
     const val JOURNAL_ALL_ENTRIES = "journal_all_entries"
     const val PROFILE = "profile"
@@ -29,4 +30,5 @@ object Routes {
     const val JOURNAL_ENTRY_2 = "journal_entry_2"
     const val JOURNAL_ENTRY_3 = "journal_entry_3"
     const val JOURNAL_ENTRY_4 = "journal_entry_4"
+    const val JOURNAL_ENTRY_DETAIL = "journal_entry_detail"
 }

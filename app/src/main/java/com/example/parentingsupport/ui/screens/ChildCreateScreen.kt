@@ -93,7 +93,7 @@ fun ChildCreateScreen(navController: NavController) {
     var generatedBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var generationError by remember { mutableStateOf<String?>(null) }
     var childDescription by remember { mutableStateOf("") }
-    // Păstrează URI-ul sau Bitmap-ul pozei pe care vrem să o vedem mare
+    // Keeps the URI or bitmap for the photo preview.
     var fullScreenImageData by remember { mutableStateOf<Any?>(null) }
     var stepTwoDescription by remember { mutableStateOf("") }
 
@@ -103,6 +103,7 @@ fun ChildCreateScreen(navController: NavController) {
         if (uri != null) {
             familyPhotoUri = uri
             generatedBitmap = null
+            generatedImagePath = null
             generationError = null
             isGeneratingAI = true
 
@@ -112,7 +113,7 @@ fun ChildCreateScreen(navController: NavController) {
                     val response = ImageRetrofitInstance.api.transformToCartoon(multipartBody)
 
                     if (response.isSuccessful) {
-                        // CITIREA DATELOR: Folosim .byteStream() pentru eficiență
+                        // Read the stream directly for efficiency.
                         val inputStream = response.body()?.byteStream()
                         val bitmap = BitmapFactory.decodeStream(inputStream)
 
@@ -121,15 +122,14 @@ fun ChildCreateScreen(navController: NavController) {
                             generatedImagePath = saveBitmapToFile(context, bitmap)
                             generationError = null
                         } else {
-                            generationError = "Imaginea generată nu a putut fi procesată."
+                            generationError = "The generated image could not be processed."
                         }
                     } else {
-                        // EROARE SERVER: Citim ce zice OpenAI (ex: "No credit")
-                        val errorText = response.errorBody()?.string() ?: "Eroare necunoscută"
-                        generationError = "Eroare server: $errorText"
+                        val errorText = response.errorBody()?.string() ?: "Unknown error"
+                        generationError = "Server error: $errorText"
                     }
                 } catch (e: Exception) {
-                    generationError = "Eroare rețea: ${e.localizedMessage}"
+                    generationError = "Network error: ${e.localizedMessage}"
                 } finally {
                     isGeneratingAI = false
                 }
@@ -137,6 +137,19 @@ fun ChildCreateScreen(navController: NavController) {
         }
     }
     LaunchedEffect(Unit) {
+        ChildProfileLocalStore.load(context)?.let { localChild ->
+            childName = localChild.childCreateString("name")
+            childAge = localChild.childCreateString("birthDate")
+            childGender = localChild.childCreateString("gender").ifBlank { "none" }
+            generatedImagePath = localChild.childCreateString("imagePath").takeIf { it.isNotBlank() }
+
+            val savedDescription = localChild.childCreateString("description")
+            if (savedDescription.isNotBlank()) {
+                childDescription = savedDescription
+                stepTwoDescription = savedDescription
+            }
+        }
+
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
         FirebaseFirestore.getInstance()
             .collection("users")
@@ -150,7 +163,9 @@ fun ChildCreateScreen(navController: NavController) {
                 childName = doc.getString("name").orEmpty()
                 childAge = doc.getString("birthDate").orEmpty()
                 childGender = doc.getString("gender") ?: "none"
-                generatedImagePath = doc.getString("imagePath")?.takeIf { it.isNotBlank() }
+                doc.getString("imagePath")?.takeIf { it.isNotBlank() }?.let {
+                    generatedImagePath = it
+                }
 
                 val savedDescription = doc.getString("description").orEmpty()
                 if (savedDescription.isNotBlank()) {
@@ -191,10 +206,10 @@ fun ChildCreateScreen(navController: NavController) {
                         childAge = formatter.format(Date(millis))
                     }
                     showDatePicker = false
-                }) { Text("Confirmă") }
+                }) { Text("Confirm") }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Anulează") }
+                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
             }
         ) { DatePicker(state = datePickerState) }
     }
@@ -209,10 +224,10 @@ fun ChildCreateScreen(navController: NavController) {
                         siblingAge = formatter.format(Date(millis))
                     }
                     showSiblingDatePicker = false
-                }) { Text("Confirmă") }
+                }) { Text("Confirm") }
             },
             dismissButton = {
-                TextButton(onClick = { showSiblingDatePicker = false }) { Text("Anulează") }
+                TextButton(onClick = { showSiblingDatePicker = false }) { Text("Cancel") }
             }
         ) { DatePicker(state = siblingDatePickerState) }
     }
@@ -282,6 +297,7 @@ fun ChildCreateScreen(navController: NavController) {
                 3 -> StepThreeContent(
                     familyPhotoUri = familyPhotoUri,
                     generatedBitmap = generatedBitmap,
+                    generatedImagePath = generatedImagePath,
                     isGeneratingAi = isGeneratingAI,
                     generationError = generationError,
                     childDescription = childDescription,
@@ -290,6 +306,7 @@ fun ChildCreateScreen(navController: NavController) {
                     onRemovePhoto = {
                         familyPhotoUri = null
                         generatedBitmap = null
+                        generatedImagePath = null
                         generationError = null
                         isGeneratingAI = false
                     },
@@ -321,16 +338,16 @@ fun ChildCreateScreen(navController: NavController) {
                                         generationError = null
                                     } else {
                                         generationError =
-                                            "Imaginea generată nu a putut fi procesată."
+                                            "The generated image could not be processed."
                                     }
                                 } else {
                                     val errorText =
-                                        response.errorBody()?.string() ?: "Eroare necunoscută"
-                                    generationError = "Eroare server: $errorText"
+                                        response.errorBody()?.string() ?: "Unknown error"
+                                    generationError = "Server error: $errorText"
                                 }
 
                             } catch (e: Exception) {
-                                generationError = "Eroare rețea: ${e.localizedMessage}"
+                                generationError = "Network error: ${e.localizedMessage}"
                             } finally {
                                 isGeneratingAI = false
                             }
@@ -339,9 +356,9 @@ fun ChildCreateScreen(navController: NavController) {
 
                     onContinue = {
                         val fallbackFromPreferences = if (selectedPreferences.isNotEmpty()) {
-                            "Îi plac ${selectedPreferences.joinToString(", ").lowercase()}."
+                            "They like ${selectedPreferences.joinToString(", ").lowercase()}."
                         } else {
-                            "Spațiul personalizat al copilului este gata."
+                            "The child profile is ready."
                         }
 
                         val finalDescription = when {
@@ -349,6 +366,18 @@ fun ChildCreateScreen(navController: NavController) {
                             childDescription.isNotBlank() -> childDescription
                             else -> fallbackFromPreferences
                         }
+                        val calculatedAge = calculateAgeYears(childAge)
+
+                        ChildProfileLocalStore.save(
+                            context = context,
+                            name = childName,
+                            birthDate = childAge,
+                            age = calculatedAge,
+                            gender = childGender,
+                            description = finalDescription,
+                            imagePath = generatedImagePath,
+                            preferences = selectedPreferences.toList()
+                        )
 
                         saveChildProfileToFirebase(
                             childName = childName,
@@ -359,21 +388,12 @@ fun ChildCreateScreen(navController: NavController) {
                             preferences = selectedPreferences.toList()
                         )
 
-                        navController.previousBackStackEntry?.savedStateHandle?.set(
-                            "child_name",
-                            childName
-                        )
-
-                        navController.previousBackStackEntry?.savedStateHandle?.set(
-                            "child_description",
-                            finalDescription
-                        )
-
-                        navController.previousBackStackEntry?.savedStateHandle?.set(
-                            "child_image_path",
-                            generatedImagePath
-                        )
-
+                        navController.previousBackStackEntry?.savedStateHandle?.set("child_name", childName)
+                        navController.previousBackStackEntry?.savedStateHandle?.set("child_description", finalDescription)
+                        navController.previousBackStackEntry?.savedStateHandle?.set("child_image_path", generatedImagePath)
+                        navController.previousBackStackEntry?.savedStateHandle?.set("child_birth_date", childAge)
+                        navController.previousBackStackEntry?.savedStateHandle?.set("child_age_years", calculatedAge)
+                        navController.previousBackStackEntry?.savedStateHandle?.set("child_gender", childGender)
                         navController.popBackStack()
                     },
 
@@ -392,7 +412,7 @@ private fun uriToMultipart(
     uri: Uri
 ): MultipartBody.Part {
     val input = context.contentResolver.openInputStream(uri)
-        ?: throw IllegalArgumentException("Nu se poate deschide fișierul")
+        ?: throw IllegalArgumentException("The file cannot be opened")
 
     val file = File.createTempFile("upload", ".jpg", context.cacheDir)
 
@@ -488,7 +508,7 @@ private fun StepOneContent(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Hai să configurăm profilul copilului!",
+                text = "Let's set up your child's profile!",
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
@@ -510,16 +530,16 @@ private fun StepOneContent(
                             }
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Text(if(childName.isEmpty()) "Nume copil" else childName, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                        Text(if(childName.isEmpty()) "Child name" else childName, color = TextPrimary, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
 
-                    Text("Este fetiță sau băiețel?", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                    Text("Is your child a girl or a boy?", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                     Spacer(modifier = Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        GenderButton("Fetiță", "👧", childGender == "fata", { onGenderChange("fata") }, Modifier.weight(1f))
-                        GenderButton("Băiețel", "👦", childGender == "baiat", { onGenderChange("baiat") }, Modifier.weight(1f))
+                        GenderButton("Girl", "👧", childGender == "fata", { onGenderChange("fata") }, Modifier.weight(1f))
+                        GenderButton("Boy", "👦", childGender == "baiat", { onGenderChange("baiat") }, Modifier.weight(1f))
                     }
 
                     Spacer(modifier = Modifier.height(16.dp))
@@ -545,7 +565,7 @@ private fun StepOneContent(
                         OutlinedTextField(
                             value = childAge,
                             onValueChange = {},
-                            placeholder = { Text("Data nașterii", color = Color.Gray) },
+                            placeholder = { Text("Date of birth", color = Color.Gray) },
                             readOnly = true,
                             enabled = false,
                             shape = RoundedCornerShape(16.dp),
@@ -563,7 +583,7 @@ private fun StepOneContent(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Are un frate/soră ?", modifier = Modifier.weight(1f), color = TextPrimary)
+                        Text("Do they have a sibling?", modifier = Modifier.weight(1f), color = TextPrimary)
                         Switch(checked = hasOlderSibling, onCheckedChange = onSiblingChange)
                     }
 
@@ -587,7 +607,7 @@ private fun StepOneContent(
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Text(
-                                    text = if (siblingName.isEmpty()) "Profil Frate/Soră" else "$siblingName",
+                                    text = if (siblingName.isEmpty()) "Sibling profile" else "$siblingName",
                                     color = PurpleSoft,
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleSmall
@@ -596,11 +616,11 @@ private fun StepOneContent(
 
                             Spacer(modifier = Modifier.height(16.dp))
 
-                            Text("Este fetiță sau băiețel?", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
+                            Text("Is the sibling a girl or a boy?", style = MaterialTheme.typography.bodySmall, color = TextPrimary)
                             Spacer(modifier = Modifier.height(8.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                GenderButton("Fetiță", "👧", siblingGender == "fata", { onSiblingGenderChange("fata") }, Modifier.weight(1f))
-                                GenderButton("Băiețel", "👦", siblingGender == "baiat", { onSiblingGenderChange("baiat") }, Modifier.weight(1f))
+                                GenderButton("Girl", "👧", siblingGender == "fata", { onSiblingGenderChange("fata") }, Modifier.weight(1f))
+                                GenderButton("Boy", "👦", siblingGender == "baiat", { onSiblingGenderChange("baiat") }, Modifier.weight(1f))
                             }
 
                             Spacer(modifier = Modifier.height(16.dp))
@@ -608,7 +628,7 @@ private fun StepOneContent(
                             OutlinedTextField(
                                 value = siblingName,
                                 onValueChange = onSiblingNameChange,
-                                placeholder = { Text("Nume frate/soră", color = Color.Gray) },
+                                placeholder = { Text("Sibling name", color = Color.Gray) },
                                 leadingIcon = { Icon(Icons.Default.Face, null, tint = PurpleLight) },
                                 shape = RoundedCornerShape(16.dp),
                                 modifier = Modifier.fillMaxWidth(),
@@ -626,7 +646,7 @@ private fun StepOneContent(
                                 OutlinedTextField(
                                     value = siblingAge,
                                     onValueChange = {},
-                                    placeholder = { Text("Data nașterii frate", color = Color.Gray) },
+                                    placeholder = { Text("Sibling date of birth", color = Color.Gray) },
                                     readOnly = true,
                                     enabled = false,
                                     shape = RoundedCornerShape(16.dp),
@@ -665,7 +685,7 @@ private fun StepOneContent(
                         .padding(vertical = 16.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text("Continuă", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Continue", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -708,12 +728,12 @@ private fun TopStepBar(
                 IconButton(onClick = onBack) {
                     Icon(
                         Icons.Default.ArrowBack,
-                        contentDescription = "Înapoi",
+                        contentDescription = "Back",
                         tint = TextPrimary
                     )
                 }
                 Text(
-                    text = "Pasul $step din 3",
+                    text = "Step $step of 3",
                     style = MaterialTheme.typography.titleMedium,
                     color = TextPrimary,
                     fontWeight = FontWeight.SemiBold
@@ -722,7 +742,7 @@ private fun TopStepBar(
                     IconButton(onClick = onNext) {
                         Icon(
                             Icons.Default.ArrowForward,
-                            contentDescription = "Înainte",
+                            contentDescription = "Next",
                             tint = TextPrimary
                         )
                     }
@@ -766,9 +786,9 @@ private fun StepTwoContent(
     onContinue: () -> Unit
 ) {
     val allOptions = listOf(
-        "Animale" to "🐶", "Natură" to "🌳", "Spațiu" to "🚀", "Dinozauri" to "🦖",
-        "Gătit" to "👨‍🍳", "Muzică" to "🎵", "Desen" to "🎨", "Povești" to "📚",
-        "Super-eroi" to "🦸", "Mașini" to "🚗"
+        "Animals" to "🐶", "Nature" to "🌳", "Space" to "🚀", "Dinosaurs" to "🦖",
+        "Cooking" to "👨‍🍳", "Music" to "🎵", "Drawing" to "🎨", "Stories" to "📚",
+        "Superheroes" to "🦸", "Cars" to "🚗"
     )
 
     Card(
@@ -778,7 +798,7 @@ private fun StepTwoContent(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Spune-ne ce îi place!",
+                text = "Tell us what they like!",
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold
@@ -823,13 +843,13 @@ private fun StepTwoContent(
             Spacer(modifier = Modifier.height(24.dp))
 
             Text(
-                text = "Descrie-ți copilul (opțional)",
+                text = "Describe your child (optional)",
                 style = MaterialTheme.typography.titleMedium,
                 color = TextPrimary,
                 fontWeight = FontWeight.SemiBold
             )
             Text(
-                text = "Adaugă detalii despre personalitatea lui sau ce super-erou adoră.",
+                text = "Add details about their personality or the superhero they love.",
                 style = MaterialTheme.typography.bodySmall,
                 color = TextSecondary
             )
@@ -838,7 +858,7 @@ private fun StepTwoContent(
             OutlinedTextField(
                 value = customDescription,
                 onValueChange = onCustomDescriptionChange,
-                placeholder = { Text("Ex: Se crede un mic Spider-Man și îi place să ajute pe toată lumea...", color = Color.Gray) },
+                placeholder = { Text("Example: They pretend to be a little Spider-Man and love helping everyone...", color = Color.Gray) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(120.dp),
@@ -858,7 +878,7 @@ private fun StepTwoContent(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text("Favorite selectate", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
+                Text("Selected favorites", style = MaterialTheme.typography.titleSmall, color = TextPrimary)
                 Text("(${selectedPreferences.size})", color = TextSecondary)
             }
 
@@ -902,7 +922,7 @@ private fun StepTwoContent(
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = if (isReady) "Continuă" else "Alege minim 3",
+                        text = if (isReady) "Continue" else "Choose at least 3",
                         color = Color.White,
                         fontWeight = FontWeight.Bold
                     )
@@ -916,6 +936,7 @@ private fun StepTwoContent(
 private fun StepThreeContent(
     familyPhotoUri: Uri?,
     generatedBitmap: Bitmap?,
+    generatedImagePath: String?,
     isGeneratingAi: Boolean,
     generationError: String?,
     childDescription: String,
@@ -929,6 +950,12 @@ private fun StepThreeContent(
 ) {
     var showPreview by remember { mutableStateOf(false) }
     var showTextGenerator by remember { mutableStateOf(false) }
+    val savedGeneratedPhoto = remember(generatedImagePath) {
+        generatedImagePath
+            ?.takeIf { it.isNotBlank() }
+            ?.let { File(it) }
+            ?.takeIf { it.exists() }
+    }
 
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -980,7 +1007,7 @@ private fun StepThreeContent(
                                 familyPhotoUri != null -> {
                                     AsyncImage(
                                         model = familyPhotoUri,
-                                        contentDescription = "Poza selectata",
+                                        contentDescription = "Selected photo",
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Crop
                                     )
@@ -996,7 +1023,7 @@ private fun StepThreeContent(
                                     ) {
                                         Icon(
                                             imageVector = Icons.Default.Close,
-                                            contentDescription = "Sterge poza",
+                                            contentDescription = "Remove photo",
                                             tint = TextPrimary
                                         )
                                     }
@@ -1010,7 +1037,7 @@ private fun StepThreeContent(
                                 else -> {
                                     Image(
                                         painter = painterResource(id = R.drawable.family_real),
-                                        contentDescription = "Exemplu poza",
+                                        contentDescription = "Photo example",
                                         modifier = Modifier.fillMaxSize(),
                                         contentScale = ContentScale.Fit
                                     )
@@ -1059,14 +1086,14 @@ private fun StepThreeContent(
                                 .background(Color.White),
                             contentAlignment = Alignment.Center
                         ) {
-                            // Folosim un helper pentru a forța Compose să vadă Bitmap-ul
+                            // Helps Compose refresh when a new bitmap is generated.
                             val bitmapToDisplay = remember(generatedBitmap) { generatedBitmap }
 
                             when {
                                 bitmapToDisplay != null -> {
                                     Image(
                                         bitmap = generatedBitmap!!.asImageBitmap(),
-                                        contentDescription = "Imagine generata AI",
+                                        contentDescription = "AI generated image",
                                         modifier = Modifier
                                             .fillMaxSize()
                                             .clickable { showPreview = true },
@@ -1076,6 +1103,17 @@ private fun StepThreeContent(
 
                                 isGeneratingAi -> {
                                     CircularProgressIndicator(color = PurpleSoft)
+                                }
+
+                                savedGeneratedPhoto != null -> {
+                                    AsyncImage(
+                                        model = savedGeneratedPhoto,
+                                        contentDescription = "Child profile photo",
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .clickable { showPreview = true },
+                                        contentScale = ContentScale.Crop
+                                    )
                                 }
 
                                 else -> {
@@ -1205,7 +1243,6 @@ private fun StepThreeContent(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(top = 14.dp)
-                            .clickable { onUploadClick() }
                             .background(Color(0xFFF8F2FD))
                             .border(1.dp, Color(0xFFD6C4F3), RoundedCornerShape(24.dp))
                             .padding(16.dp)
@@ -1363,7 +1400,7 @@ private fun StepThreeContent(
         }
     }
 
-    if (showPreview && generatedBitmap != null) {
+    if (showPreview && (generatedBitmap != null || savedGeneratedPhoto != null)) {
         Dialog(onDismissRequest = { showPreview = false }) {
             Box(
                 modifier = Modifier
@@ -1377,12 +1414,21 @@ private fun StepThreeContent(
                     shape = RoundedCornerShape(24.dp),
                     colors = CardDefaults.cardColors(containerColor = Color.White)
                 ) {
-                    Image(
-                        bitmap = generatedBitmap!!.asImageBitmap(),
-                        contentDescription = null,
-                        modifier = Modifier.fillMaxWidth(),
-                        contentScale = ContentScale.Fit
-                    )
+                    if (generatedBitmap != null) {
+                        Image(
+                            bitmap = generatedBitmap.asImageBitmap(),
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentScale = ContentScale.Fit
+                        )
+                    } else {
+                        AsyncImage(
+                            model = savedGeneratedPhoto,
+                            contentDescription = null,
+                            modifier = Modifier.fillMaxWidth(),
+                            contentScale = ContentScale.Fit
+                        )
+                    }
                 }
 
                 IconButton(
@@ -1475,7 +1521,7 @@ private fun PromptCard(
 }
 private fun saveBitmapToFile(context: Context, bitmap: Bitmap): String? {
     return try {
-        val file = File(context.filesDir, "generated_child_profile.png")
+        val file = File(context.filesDir, "generated_child_profile_${System.currentTimeMillis()}.png")
         FileOutputStream(file).use { out ->
             bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
         }
@@ -1483,6 +1529,24 @@ private fun saveBitmapToFile(context: Context, bitmap: Bitmap): String? {
     } catch (e: Exception) {
         null
     }
+}
+
+private fun saveUriToFile(context: Context, uri: Uri): String? {
+    return try {
+        val file = File(context.filesDir, "uploaded_child_profile.jpg")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            FileOutputStream(file).use { output ->
+                input.copyTo(output)
+            }
+        } ?: return null
+        file.absolutePath
+    } catch (e: Exception) {
+        null
+    }
+}
+
+private fun Map<String, Any>.childCreateString(key: String): String {
+    return this[key] as? String ?: ""
 }
 
 

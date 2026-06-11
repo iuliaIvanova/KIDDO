@@ -42,7 +42,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import com.example.parentingsupport.navigation.Routes
@@ -57,6 +59,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.DocumentSnapshot
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.Image
@@ -68,6 +71,8 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.rotate
+
 
 private val BeigeBackground = Color(0xFFF6F1E8)
 private val BeigeCard = Color(0xFFF9F5EE)
@@ -88,6 +93,7 @@ private val SubtitleText = Color(0xFF8E86B7)
 
 @Composable
 fun HomeScreen(navController: NavController) {
+    val context = LocalContext.current
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
 
     var parentName by remember { mutableStateOf("Parent") }
@@ -97,6 +103,13 @@ fun HomeScreen(navController: NavController) {
     var firebaseChildImagePath by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
+        ChildProfileLocalStore.load(context)?.let { localChild ->
+            localChild.homeString("name")?.let { firebaseChildName = it }
+            localChild.homeString("description")?.let { firebaseChildDescription = it }
+            localChild.homeString("imagePath")?.let { firebaseChildImagePath = it }
+            localChild.homeNumber("age")?.toInt()?.let { childAge = it }
+        }
+
         val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return@LaunchedEffect
         val db = FirebaseFirestore.getInstance()
 
@@ -104,25 +117,35 @@ fun HomeScreen(navController: NavController) {
             .document(uid)
             .get()
             .addOnSuccessListener { doc ->
-                parentName = doc.getString("firstName") ?: "Parent"
+                parentName = doc.getString("firstName")?.takeIf { it.isNotBlank() } ?: "Parent"
             }
 
         val childrenRef = db.collection("users").document(uid).collection("children")
         childrenRef.document("primary").get()
             .addOnSuccessListener { doc ->
                 if (doc.exists()) {
-                    firebaseChildName = doc.getString("name")
-                    firebaseChildDescription = doc.getString("description")
-                    firebaseChildImagePath = doc.getString("imagePath")
-                    childAge = doc.getLong("age")?.toInt()
+                    applyFirebaseChildProfile(
+                        context = context,
+                        doc = doc,
+                        onName = { firebaseChildName = it },
+                        onDescription = { firebaseChildDescription = it },
+                        onImagePath = { firebaseChildImagePath = it },
+                        onAge = { childAge = it }
+                    )
                 } else {
                     childrenRef.limit(1).get()
                         .addOnSuccessListener { result ->
                             val childDoc = result.documents.firstOrNull()
-                            firebaseChildName = childDoc?.getString("name")
-                            firebaseChildDescription = childDoc?.getString("description")
-                            firebaseChildImagePath = childDoc?.getString("imagePath")
-                            childAge = childDoc?.getLong("age")?.toInt()
+                            if (childDoc != null) {
+                                applyFirebaseChildProfile(
+                                    context = context,
+                                    doc = childDoc,
+                                    onName = { firebaseChildName = it },
+                                    onDescription = { firebaseChildDescription = it },
+                                    onImagePath = { firebaseChildImagePath = it },
+                                    onAge = { childAge = it }
+                                )
+                            }
                         }
                 }
             }
@@ -150,21 +173,10 @@ fun HomeScreen(navController: NavController) {
                     .padding(horizontal = 16.dp, vertical = 16.dp)
             ) {
                 if (!childName.isNullOrBlank() || !childImagePath.isNullOrBlank()) {
-                    ChildWelcomeCard(
+                    ChildWelcomeHeroCardClean(
                         childName = childName,
                         childDescription = childDescription,
-                        childImagePath = childImagePath,
-                        onClick = {
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "edit_child_description",
-                                childDescription
-                            )
-                            navController.currentBackStackEntry?.savedStateHandle?.set(
-                                "open_child_step",
-                                1
-                            )
-                            navController.navigate(Routes.CHILD_CREATE)
-                        }
+                        childImagePath = childImagePath
                     )
                 } else {
                     SetupHeader(
@@ -182,6 +194,12 @@ fun HomeScreen(navController: NavController) {
                     onGamesClick = { navController.navigate(Routes.GAMES) },
                     onCrisisClick = { navController.navigate(Routes.CRISIS) },
                     onJournalClick = { navController.navigate(Routes.JOURNAL) }
+                )
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                HomeFeatureCardsSection(
+                    onCoachClick = { navController.navigate(Routes.AI_COACH) }
                 )
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -206,119 +224,230 @@ fun HomeScreen(navController: NavController) {
         }
     }
 }
+
+private fun Map<String, Any>.homeString(key: String): String? =
+    (this[key] as? String)?.takeIf { it.isNotBlank() }
+
+private fun Map<String, Any>.homeNumber(key: String): Number? =
+    this[key] as? Number
+
+private fun applyFirebaseChildProfile(
+    context: android.content.Context,
+    doc: DocumentSnapshot,
+    onName: (String) -> Unit,
+    onDescription: (String) -> Unit,
+    onImagePath: (String) -> Unit,
+    onAge: (Int) -> Unit
+) {
+    val name = doc.getString("name").orEmpty()
+    val description = doc.getString("description").orEmpty()
+    val imagePath = doc.getString("imagePath").orEmpty()
+    val birthDate = doc.getString("birthDate").orEmpty()
+    val gender = doc.getString("gender").orEmpty()
+    val age = doc.getLong("age")?.toInt() ?: 0
+    val preferences = (doc.get("preferences") as? List<*>)
+        ?.filterIsInstance<String>()
+        .orEmpty()
+
+    name.takeIf { it.isNotBlank() }?.let(onName)
+    description.takeIf { it.isNotBlank() }?.let(onDescription)
+    imagePath.takeIf { it.isNotBlank() }?.let(onImagePath)
+    onAge(age)
+
+    if (name.isNotBlank()) {
+        ChildProfileLocalStore.saveForCurrentUser(
+            context = context,
+            name = name,
+            birthDate = birthDate,
+            age = age,
+            gender = gender,
+            description = description,
+            imagePath = imagePath,
+            preferences = preferences
+        )
+    }
+}
+
 @Composable
-private fun ChildWelcomeCard(
+private fun ChildWelcomeHeroCardClean(
     childName: String?,
     childDescription: String?,
-    childImagePath: String?,
-    onClick: () -> Unit
+    childImagePath: String?
 ) {
+    val displayName = childName?.takeIf { it.isNotBlank() } ?: "little one"
+    val childPhotoFile = childImagePath
+        ?.takeIf { it.isNotBlank() }
+        ?.let { java.io.File(it) }
+        ?.takeIf { it.exists() }
+
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clickable { onClick() },
+            .padding(vertical = 4.dp),
         shape = RoundedCornerShape(30.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFF4EEFF)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+        border = BorderStroke(1.dp, Color(0xFFE8DDF6)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(18.dp)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(280.dp)
+                .background(
+                    Brush.linearGradient(
+                        listOf(
+                            Color(0xFFFFF3E7),
+                            Color(0xFFFFF8FC),
+                            Color(0xFFEFE3FF)
+                        )
+                    )
+                )
+                .padding(18.dp)
         ) {
-            Text(
-                text = "Welcome, ${childName ?: "little one"}! 👋",
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF4C3F73)
+            Box(
+                modifier = Modifier
+                    .size(140.dp)
+                    .offset(x = (-48).dp, y = (-55).dp)
+                    .background(Color(0xFFFFD89A).copy(alpha = 0.7f), CircleShape)
             )
 
-            Spacer(modifier = Modifier.height(8.dp))
-
-            Text(
-                text = if (!childDescription.isNullOrBlank()) {
-                    childDescription.take(90) + if (childDescription.length > 90) "..." else ""
-                } else {
-                    "Your child’s magical world is ready."
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color(0xFF7A6D9A)
+            Box(
+                modifier = Modifier
+                    .size(205.dp)
+                    .align(Alignment.CenterEnd)
+                    .offset(x = 58.dp, y = (-6).dp)
+                    .background(Color(0xFFD8C4FF).copy(alpha = 0.48f), CircleShape)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Text(
+                text = "♡",
+                fontSize = 34.sp,
+                color = Color.White.copy(alpha = 0.95f),
+                modifier = Modifier.offset(x = 12.dp, y = 8.dp)
+            )
+
+            Column(
+                modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .padding(top = 58.dp)
+                    .width(190.dp)
+            ) {
+                Text(
+                    text = "Welcome back,",
+                    fontSize = 27.sp,
+                    lineHeight = 31.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF20234A)
+                )
+
+                Text(
+                    text = "$displayName! 💜",
+                    fontSize = 38.sp,
+                    lineHeight = 42.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = Color(0xFF8B67E8),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(Modifier.height(12.dp))
+
+                Text(
+                    text = "Every moment together\nbecomes a beautiful\nmemory. ✨",
+                    fontSize = 14.sp,
+                    lineHeight = 22.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = Color(0xFF4C4665),
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.width(170.dp)
+                )
+            }
 
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFEAE1FF))
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 18.dp, end = 6.dp)
+                    .size(width = 160.dp, height = 152.dp),
+                shape = RoundedCornerShape(30.dp),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
+                border = BorderStroke(6.dp, Color.White.copy(alpha = 0.96f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(190.dp)
-                        .padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.Center
+                if (childPhotoFile != null) {
+                    AsyncImage(
+                        model = childPhotoFile,
+                        contentDescription = "$displayName profile image",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(Color(0xFFEFE6FF)),
+                        contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "${childName ?: "Your child"}’s Story World",
-                            style = MaterialTheme.typography.titleLarge,
+                            text = displayName.take(1).uppercase(),
+                            fontSize = 46.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color(0xFF4C3F73)
+                            color = Color(0xFF8B67E8)
                         )
-
-                        Spacer(modifier = Modifier.height(12.dp))
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color(0xFFD9F3E4))
-                                .padding(horizontal = 14.dp, vertical = 12.dp)
-                        ) {
-                            Text(
-                                text = if (!childDescription.isNullOrBlank()) {
-                                    childDescription.take(45) + if (childDescription.length > 45) "..." else ""
-                                } else {
-                                    "A magical adventure begins"
-                                },
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = Color(0xFF3E6B5A),
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.width(14.dp))
-
-                    if (!childImagePath.isNullOrBlank()) {
-                        AsyncImage(
-                            model = java.io.File(childImagePath),
-                            contentDescription = "Child generated image",
-                            modifier = Modifier
-                                .width(140.dp)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(24.dp)),
-                            contentScale = ContentScale.FillHeight
-                        )
-                    } else {
-                        Box(
-                            modifier = Modifier
-                                .width(140.dp)
-                                .fillMaxHeight()
-                                .clip(RoundedCornerShape(24.dp))
-                                .background(Color(0xFFE6DCF8)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "🧒✨",
-                                style = MaterialTheme.typography.displaySmall
-                            )
-                        }
                     }
                 }
             }
+
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 4.dp, y = 18.dp)
+                    .size(38.dp)
+                    .rotate(12f)
+                    .background(Color(0xFFFFA0B8), RoundedCornerShape(14.dp)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("♥", color = Color.White, fontSize = 22.sp)
+            }
+
+            Image(
+                painter = painterResource(id = R.drawable.robot),
+                contentDescription = "AI companion",
+                modifier = Modifier
+                    .size(230.dp)
+                    .graphicsLayer {
+                        scaleX = 1.1f
+                        scaleY = 1.1f
+                    }
+                    .align(Alignment.BottomEnd)
+                    .offset(x = 18.dp, y = 68.dp),
+                contentScale = ContentScale.Fit
+            )
         }
+    }
+}
+
+@Composable
+private fun MiniInfoItem(
+    icon: String,
+    title: String,
+    value: String
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(text = icon, fontSize = 21.sp)
+
+        Text(
+            text = title,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color(0xFF292550)
+        )
+
+        Text(
+            text = value,
+            fontSize = 10.sp,
+            color = Color(0xFF5B5277)
+        )
     }
 }
 @Composable
@@ -610,6 +739,55 @@ private fun ActionCard(
         )
     }
 }
+
+@Composable
+private fun HomeFeatureCardsSection(
+    onCoachClick: () -> Unit = {}
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        HomeWideImageCard(
+            imageRes = R.drawable.ai_coach_card,
+            onClick = onCoachClick
+        )
+    }
+}
+
+@Composable
+private fun HomeWideImageCard(
+    imageRes: Int,
+    imageScale: Float = 1f,
+    onClick: (() -> Unit)? = null
+) {
+    val cardModifier = if (onClick != null) {
+        Modifier
+            .fillMaxWidth()
+            .height(128.dp)
+            .clickable { onClick() }
+    } else {
+        Modifier
+            .fillMaxWidth()
+            .height(128.dp)
+    }
+
+    Card(
+        modifier = cardModifier,
+        shape = RoundedCornerShape(28.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp)
+    ) {
+        Image(
+            painter = painterResource(id = imageRes),
+            contentDescription = null,
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    scaleX = imageScale
+                    scaleY = imageScale
+                },
+            contentScale = ContentScale.FillBounds
+        )
+    }
+}
+
 @Composable
 private fun SmartTipsCard(
     navController: NavController,
@@ -817,7 +995,7 @@ private fun PlanMomentCard(
 ) {
     Card(
         modifier = modifier
-            .height(390.dp)
+            .height(430.dp)
             .clickable { onClick() }
             .shadow(
                 elevation = if (selected) 22.dp else 10.dp,
@@ -868,30 +1046,30 @@ private fun PlanMomentCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 22.dp, vertical = 18.dp),
+                    .padding(horizontal = 26.dp, vertical = 28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = icon, fontSize = 38.sp)
+                Text(text = icon, fontSize = 52.sp)
 
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
 
                 Text(
                     text = title,
-                    fontSize = 28.sp,
+                    fontSize = 38.sp,
                     letterSpacing = 0.2.sp,
-                    lineHeight = 30.sp,
+                    lineHeight = 42.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = TextPrimary
                 )
 
                 Text(
                     text = subtitle,
-                    fontSize = 16.sp,
+                    fontSize = 20.sp,
                     color = TextSecondary.copy(alpha = 0.82f),
                     fontWeight = FontWeight.Medium
                 )
 
-                Spacer(modifier = Modifier.height(34.dp))
+                Spacer(modifier = Modifier.height(70.dp))
 
                 Box(
                     modifier = Modifier
@@ -910,9 +1088,9 @@ private fun PlanMomentCard(
                             Color.White.copy(alpha = 0.35f),
                             RoundedCornerShape(26.dp)
                         )
-                        .padding(horizontal = 22.dp, vertical = 18.dp)
+                        .padding(horizontal = 26.dp, vertical = 26.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(22.dp)) {
                         PlanMiniItem("🎮", "Creative Game")
                         PlanMiniItem("🌿", "Outdoor Activity")
                         PlanMiniItem("🌙", "Calm Activity")
@@ -932,15 +1110,15 @@ private fun PlanMiniItem(
     ) {
         Text(
             text = emoji,
-            fontSize = 19.sp
+            fontSize = 24.sp
         )
 
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(16.dp))
 
         Text(
             text = text,
             color = TextPrimary,
-            fontSize = 16.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1
         )
@@ -1054,3 +1232,4 @@ private fun InfoCard(
         }
     }
 }
+

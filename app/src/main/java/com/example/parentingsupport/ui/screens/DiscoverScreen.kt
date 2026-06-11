@@ -193,9 +193,21 @@ fun DiscoverScreen(navController: NavController) {
                 accentColor = Color(0xFFFF5C93)
             ),
             DiscoverCategory(
-                title = "Events",
+                title = "Family",
                 icon = Icons.Default.Event,
-                placeTypes = listOf("event_venue", "community_center", "performing_arts_theater", "movie_theater"),
+                placeTypes = listOf(
+                    "playground",
+                    "indoor_playground",
+                    "amusement_center",
+                    "park",
+                    "city_park",
+                    "garden",
+                    "library",
+                    "book_store",
+                    "community_center",
+                    "performing_arts_theater",
+                    "movie_theater"
+                ),
                 accentColor = Color(0xFFEF6C9A)
             ),
             DiscoverCategory(
@@ -446,7 +458,11 @@ fun DiscoverScreen(navController: NavController) {
                     verticalAlignment = Alignment.Bottom
                 ) {
                     Text(
-                        text = "Nearby places",
+                        text = if (selectedCategory == "Family") {
+                            "Family activities nearby"
+                        } else {
+                            "Nearby places"
+                        },
                         color = PurpleDark,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.ExtraBold
@@ -469,6 +485,7 @@ fun DiscoverScreen(navController: NavController) {
                         text = when {
                             userLocation == null -> "Tap My Location to find kid-friendly places nearby."
                             selectedCategory == "Favorites" -> "Tap the heart on a place to save it here."
+                            selectedCategory == "Family" -> "No family activities found nearby. Try again later or another area."
                             else -> "No places found nearby. Try another category."
                         }
                     )
@@ -1093,11 +1110,10 @@ private fun readablePlaceType(
         allTypes.any { it == "cafe" || it == "coffee_shop" } -> "Cafe"
 
         allTypes.any {
-            it == "event_venue" ||
-                    it == "community_center" ||
+            it == "community_center" ||
                     it == "performing_arts_theater" ||
                     it == "movie_theater"
-        } -> "Events"
+        } -> "Family activity"
 
         else -> "Kid-friendly"
     }
@@ -1111,7 +1127,7 @@ private fun iconForPlaceType(type: String): ImageVector {
         "Indoor" -> Icons.Default.Home
         "Cafe" -> Icons.Default.Coffee
         "Library", "Book store" -> Icons.Default.LocalLibrary
-        "Events" -> Icons.Default.Event
+        "Family activity" -> Icons.Default.Event
         else -> Icons.Default.Place
     }
 }
