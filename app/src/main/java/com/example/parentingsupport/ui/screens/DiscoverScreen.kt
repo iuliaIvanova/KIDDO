@@ -86,12 +86,14 @@ import com.google.android.libraries.places.api.model.CircularBounds
 import com.google.android.libraries.places.api.model.PhotoMetadata
 import com.google.android.libraries.places.api.model.Place
 import com.google.android.libraries.places.api.net.FetchPhotoRequest
+import com.google.android.libraries.places.api.net.SearchByTextRequest
 import com.google.android.libraries.places.api.net.SearchNearbyRequest
 import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import java.text.Normalizer
 
 private val BeigeBackground = Color(0xFFF6F1E8)
 private val PurpleSoft = Color(0xFF8E7AE6)
@@ -110,7 +112,10 @@ private data class DiscoverCategory(
     val title: String,
     val icon: ImageVector,
     val placeTypes: List<String>,
-    val accentColor: Color
+    val accentColor: Color,
+    val textQuery: String? = null,
+    val excludedPlaceTypes: Set<String> = emptySet(),
+    val excludedNameTerms: Set<String> = emptySet()
 )
 
 private data class KidPlace(
@@ -147,7 +152,6 @@ fun DiscoverScreen(navController: NavController) {
                 placeTypes = listOf(
                     "park",
                     "city_park",
-                    "garden",
                     "playground",
                     "indoor_playground",
                     "amusement_center",
@@ -155,60 +159,127 @@ fun DiscoverScreen(navController: NavController) {
                     "coffee_shop",
                     "library",
                     "book_store",
-                    "event_venue",
-                    "community_center",
+                    "cultural_center",
                     "performing_arts_theater",
-                    "movie_theater"
+                    "movie_theater",
+                    "bowling_alley",
+                    "skateboard_park",
+                    "video_arcade",
+                    "planetarium",
+                    "aquarium",
+                    "zoo"
                 ),
-                accentColor = Color(0xFF8E7AE6)
+                accentColor = Color(0xFF8E7AE6),
+                textQuery = "kid-friendly places and family activities for children"
             ),
             DiscoverCategory(
                 title = "Parks",
                 icon = Icons.Default.Park,
-                placeTypes = listOf("park", "city_park", "garden"),
-                accentColor = Color(0xFF67C587)
+                placeTypes = listOf("park", "city_park"),
+                accentColor = Color(0xFF67C587),
+                excludedNameTerms = setOf("iulius town", "parc utvin")
             ),
             DiscoverCategory(
                 title = "Playground",
                 icon = Icons.Default.Castle,
                 placeTypes = listOf("playground"),
-                accentColor = Color(0xFF9A7BFF)
+                accentColor = Color(0xFF9A7BFF),
+                excludedPlaceTypes = setOf("indoor_playground", "amusement_center")
             ),
             DiscoverCategory(
                 title = "Indoor",
                 icon = Icons.Default.Home,
-                placeTypes = listOf("indoor_playground", "amusement_center"),
-                accentColor = Color(0xFF5C9DED)
+                placeTypes = listOf(
+                    "indoor_playground",
+                    "amusement_center",
+                    "video_arcade",
+                    "bowling_alley"
+                ),
+                accentColor = Color(0xFF5C9DED),
+                textQuery = "indoor playgrounds and indoor entertainment for children",
+                excludedPlaceTypes = setOf(
+                    "preschool",
+                    "primary_school",
+                    "secondary_school",
+                    "school",
+                    "university",
+                    "child_care_agency"
+                ),
+                excludedNameTerms = setOf(
+                    "gradinita",
+                    "kindergarten",
+                    "school",
+                    "scoala",
+                    "liceu",
+                    "cresa",
+                    "daycare",
+                    "nursery",
+                    "afterschool",
+                    "kiddoteka"
+                )
             ),
             DiscoverCategory(
                 title = "Cafe",
                 icon = Icons.Default.Coffee,
                 placeTypes = listOf("cafe", "coffee_shop"),
-                accentColor = Color(0xFFE8954A)
+                accentColor = Color(0xFFE8954A),
+                textQuery = "kid-friendly cafes with a children's play area",
+                excludedPlaceTypes = setOf("bar", "night_club", "casino")
             ),
             DiscoverCategory(
                 title = "Library",
                 icon = Icons.Default.LocalLibrary,
-                placeTypes = listOf("library", "book_store"),
-                accentColor = Color(0xFFFF5C93)
+                placeTypes = listOf("library", "book_store", "cultural_center", "community_center"),
+                accentColor = Color(0xFFFF5C93),
+                textQuery = "children's libraries, children's bookstores and reading rooms",
+                excludedPlaceTypes = setOf(
+                    "preschool",
+                    "primary_school",
+                    "secondary_school",
+                    "school",
+                    "university"
+                ),
+                excludedNameTerms = setOf(
+                    "politehnica",
+                    "polytechnic university",
+                    "universitatea",
+                    "university library",
+                    "biblioteca universitara",
+                    "universitara",
+                    "universitar",
+                    "academic",
+                    "facultate"
+                )
             ),
             DiscoverCategory(
                 title = "Family",
                 icon = Icons.Default.Event,
                 placeTypes = listOf(
-                    "playground",
                     "indoor_playground",
                     "amusement_center",
-                    "park",
-                    "city_park",
-                    "garden",
-                    "library",
-                    "book_store",
-                    "community_center",
+                    "amusement_park",
                     "performing_arts_theater",
-                    "movie_theater"
+                    "opera_house",
+                    "movie_theater",
+                    "bowling_alley",
+                    "skateboard_park",
+                    "ice_skating_rink",
+                    "video_arcade",
+                    "cultural_center",
+                    "museum",
+                    "planetarium",
+                    "aquarium",
+                    "zoo",
+                    "swimming_pool",
+                    "miniature_golf_course",
+                    "go_karting_venue"
                 ),
-                accentColor = Color(0xFFEF6C9A)
+                accentColor = Color(0xFFEF6C9A),
+                excludedNameTerms = setOf(
+                    "casa tineretului",
+                    "scart loc lejer",
+                    "muzeul consumatorului comunist"
+                )
             ),
             DiscoverCategory(
                 title = "Favorites",
@@ -285,20 +356,13 @@ fun DiscoverScreen(navController: NavController) {
             Place.Field.PHOTO_METADATAS
         )
 
-        val area = CircularBounds.newInstance(center, 3500.0)
+        val area = CircularBounds.newInstance(center, 10_000.0)
 
-        val requestBuilder = SearchNearbyRequest.builder(area, fields)
-            .setMaxResultCount(12)
-
-        if (category.placeTypes.isNotEmpty()) {
-            requestBuilder.setIncludedTypes(category.placeTypes)
-        }
-
-        val request = requestBuilder.build()
-
-        placesClient.searchNearby(request)
-            .addOnSuccessListener { response ->
-                val mappedPlaces = response.places.mapNotNull { place ->
+        fun usePlaces(foundPlaces: List<Place>) {
+            val mappedPlaces = foundPlaces
+                .asSequence()
+                .filter { place -> isRelevantForCategory(place, category) }
+                .mapNotNull { place ->
                     val placeLocation = place.location ?: return@mapNotNull null
                     val distance = FloatArray(1)
 
@@ -310,7 +374,11 @@ fun DiscoverScreen(navController: NavController) {
                         distance
                     )
 
-                    val placeType = readablePlaceType(place.primaryType, place.placeTypes)
+                    val placeType = readablePlaceType(
+                        primaryType = place.primaryType,
+                        placeTypes = place.placeTypes,
+                        categoryTitle = category.title
+                    )
 
                     KidPlace(
                         id = place.id ?: place.displayName ?: "${placeLocation.latitude},${placeLocation.longitude}",
@@ -322,19 +390,46 @@ fun DiscoverScreen(navController: NavController) {
                         location = placeLocation,
                         photoMetadata = place.photoMetadatas?.firstOrNull()
                     )
-                }.sortedBy { it.distanceMeters }
+                }
+                .distinctBy { it.id }
+                .filter { it.distanceMeters <= 100_000 }
+                .sortedBy { it.distanceMeters }
+                .take(15)
+                .toList()
 
-                places = mappedPlaces
-                loadPlacePhotos(mappedPlaces)
+            places = mappedPlaces
+            loadPlacePhotos(mappedPlaces)
 
-                locationText = "Location enabled"
-                isLoading = false
-            }
-            .addOnFailureListener {
-                places = emptyList()
-                locationText = "Could not load nearby places"
-                isLoading = false
-            }
+            locationText = "Location enabled"
+            isLoading = false
+        }
+
+        fun handleFailure() {
+            places = emptyList()
+            locationText = "Could not load nearby places"
+            isLoading = false
+        }
+
+        val query = category.textQuery
+        if (query != null) {
+            val request = SearchByTextRequest.builder(query, fields)
+                .setLocationBias(area)
+                .setMaxResultCount(20)
+                .build()
+
+            placesClient.searchByText(request)
+                .addOnSuccessListener { response -> usePlaces(response.places) }
+                .addOnFailureListener { handleFailure() }
+        } else {
+            val request = SearchNearbyRequest.builder(area, fields)
+                .setIncludedTypes(category.placeTypes)
+                .setMaxResultCount(15)
+                .build()
+
+            placesClient.searchNearby(request)
+                .addOnSuccessListener { response -> usePlaces(response.places) }
+                .addOnFailureListener { handleFailure() }
+        }
     }
 
     fun selectedSearchCategory(): DiscoverCategory {
@@ -1082,10 +1177,52 @@ private fun EmptyPlacesCard(text: String) {
     }
 }
 
+private fun isRelevantForCategory(
+    place: Place,
+    category: DiscoverCategory
+): Boolean {
+    val allTypes = buildSet {
+        place.primaryType?.let { add(it) }
+        place.placeTypes?.let { addAll(it) }
+    }
+    val placeName = normalizeForSearch(place.displayName.orEmpty())
+
+    if (allTypes.any(category.excludedPlaceTypes::contains)) return false
+    if (category.excludedNameTerms.any(placeName::contains)) return false
+
+    return when (category.title) {
+        "Playground" -> "playground" in allTypes &&
+                place.primaryType != "park" &&
+                place.primaryType != "city_park" &&
+                "indoor_playground" !in allTypes &&
+                "amusement_center" !in allTypes
+
+        "Parks", "Indoor", "Cafe", "Library", "Family", "All" ->
+            allTypes.any(category.placeTypes::contains)
+
+        else -> true
+    }
+}
+
+private fun normalizeForSearch(value: String): String {
+    return Normalizer.normalize(value.lowercase(), Normalizer.Form.NFD)
+        .replace("\\p{M}+".toRegex(), "")
+}
+
 private fun readablePlaceType(
     primaryType: String?,
-    placeTypes: List<String>?
+    placeTypes: List<String>?,
+    categoryTitle: String
 ): String {
+    when (categoryTitle) {
+        "Parks" -> return "Park"
+        "Playground" -> return "Outdoor playground"
+        "Indoor" -> return "Indoor fun"
+        "Cafe" -> return "Kid-friendly cafe"
+        "Library" -> return "Children's reading"
+        "Family" -> return "Family activity"
+    }
+
     val allTypes = mutableListOf<String>()
 
     if (primaryType != null) {
@@ -1097,11 +1234,11 @@ private fun readablePlaceType(
     }
 
     return when {
-        allTypes.any { it == "playground" } -> "Playground"
-
         allTypes.any { it == "indoor_playground" || it == "amusement_center" } -> "Indoor"
 
-        allTypes.any { it == "park" || it == "city_park" || it == "garden" } -> "Park"
+        allTypes.any { it == "playground" } -> "Outdoor playground"
+
+        allTypes.any { it == "park" || it == "city_park" } -> "Park"
 
         allTypes.any { it == "library" } -> "Library"
 
@@ -1110,9 +1247,18 @@ private fun readablePlaceType(
         allTypes.any { it == "cafe" || it == "coffee_shop" } -> "Cafe"
 
         allTypes.any {
-            it == "community_center" ||
+            it == "cultural_center" ||
                     it == "performing_arts_theater" ||
-                    it == "movie_theater"
+                    it == "opera_house" ||
+                    it == "movie_theater" ||
+                    it == "bowling_alley" ||
+                    it == "skateboard_park" ||
+                    it == "ice_skating_rink" ||
+                    it == "video_arcade" ||
+                    it == "planetarium" ||
+                    it == "aquarium" ||
+                    it == "zoo" ||
+                    it == "swimming_pool"
         } -> "Family activity"
 
         else -> "Kid-friendly"
@@ -1123,10 +1269,10 @@ private fun readablePlaceType(
 private fun iconForPlaceType(type: String): ImageVector {
     return when (type) {
         "Park" -> Icons.Default.Park
-        "Playground" -> Icons.Default.Castle
-        "Indoor" -> Icons.Default.Home
-        "Cafe" -> Icons.Default.Coffee
-        "Library", "Book store" -> Icons.Default.LocalLibrary
+        "Playground", "Outdoor playground" -> Icons.Default.Castle
+        "Indoor", "Indoor fun" -> Icons.Default.Home
+        "Cafe", "Kid-friendly cafe" -> Icons.Default.Coffee
+        "Library", "Book store", "Children's reading" -> Icons.Default.LocalLibrary
         "Family activity" -> Icons.Default.Event
         else -> Icons.Default.Place
     }

@@ -798,7 +798,7 @@ private fun StepTwoContent(
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Text(
-                text = "Tell us what they like!",
+                text = "Tell us what your child likes!",
                 style = MaterialTheme.typography.headlineSmall,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold

@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -131,6 +134,7 @@ private data class StudyUi(
 fun BrainDevelopmentScreen(navController: NavController) {
     val context = LocalContext.current
     val stages = remember { brainStages() }
+    val stageCarouselState = rememberLazyListState()
     val dailySeed = remember { Calendar.getInstance().get(Calendar.DAY_OF_YEAR) }
 
     var selectedStage by remember { mutableStateOf(1) }
@@ -152,6 +156,10 @@ fun BrainDevelopmentScreen(navController: NavController) {
     val dailyOverwhelmed = getOverwhelmedInsight(selectedMood, stage, dailySeed)
     val dailySupportTip = getSupportTip(selectedMood, stage, dailySeed)
     val moodActivities = getMoodActivities(selectedMood, stage, dailySeed)
+
+    LaunchedEffect(selectedStage) {
+        stageCarouselState.animateScrollToItem(selectedStage)
+    }
 
 
     LaunchedEffect(Unit) {
@@ -242,11 +250,15 @@ fun BrainDevelopmentScreen(navController: NavController) {
 
             Spacer(Modifier.height(14.dp))
 
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
+            LazyRow(
+                state = stageCarouselState,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(98.dp),
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                stages.forEachIndexed { index, item ->
+                itemsIndexed(stages) { index, item ->
                     StageCard(
                         stage = item,
                         selected = selectedStage == index,
@@ -517,15 +529,12 @@ private fun BrainMainCard(stage: BrainStageUi) {
                 Spacer(Modifier.height(16.dp))
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        modifier = Modifier.size(134.dp),
-                        shape = RoundedCornerShape(28.dp),
-                        color = Color.White.copy(alpha = 0.76f),
-                        shadowElevation = 2.dp
+                    Box(
+                        modifier = Modifier.size(142.dp),
+                        contentAlignment = Alignment.Center
                     ) {
                         BrainIllustration(
-                            stageName = stage.name,
-                            modifier = Modifier.padding(12.dp)
+                            modifier = Modifier.padding(2.dp)
                         )
                     }
 
@@ -606,45 +615,13 @@ private fun PremiumSkillRow(skill: BrainSkillUi, compact: Boolean = false) {
 }
 
 @Composable
-private fun BrainIllustration(stageName: String, modifier: Modifier = Modifier) {
-    val mainColors = when (stageName) {
-        "Explorer" -> listOf(Color(0xFFFFD7B5), Color(0xFFBFE7FF), Color(0xFFD9C7FF), Color(0xFFFFF0A8))
-        "Curios" -> listOf(Color(0xFFDDB6FF), Color(0xFFFFD27D), Color(0xFF8FA8FF), Color(0xFF9DE4D5))
-        "Imaginativ" -> listOf(Color(0xFFFFBDE6), Color(0xFFB9A8F3), Color(0xFFFFE28A), Color(0xFFA8E6CF))
-        else -> listOf(Color(0xFFA7C7FF), Color(0xFFCDB4FF), Color(0xFFFFC8A2), Color(0xFFB8F2E6))
-    }
-
-    Canvas(modifier = modifier) {
-        val w = size.width
-        val h = size.height
-
-        drawCircle(mainColors[0], radius = w * 0.28f, center = androidx.compose.ui.geometry.Offset(w * 0.35f, h * 0.36f))
-        drawCircle(mainColors[1], radius = w * 0.28f, center = androidx.compose.ui.geometry.Offset(w * 0.62f, h * 0.34f))
-        drawCircle(mainColors[2], radius = w * 0.30f, center = androidx.compose.ui.geometry.Offset(w * 0.40f, h * 0.62f))
-        drawCircle(mainColors[3], radius = w * 0.28f, center = androidx.compose.ui.geometry.Offset(w * 0.66f, h * 0.58f))
-
-        val stem = Path().apply {
-            moveTo(w * 0.52f, h * 0.50f)
-            cubicTo(w * 0.48f, h * 0.72f, w * 0.43f, h * 0.82f, w * 0.40f, h * 0.96f)
-        }
-
-        drawPath(
-            path = stem,
-            color = Color(0xFF6D7EDC),
-            style = Stroke(width = 7f, cap = StrokeCap.Round)
-        )
-
-        repeat(6) { index ->
-            val y = h * (0.30f + index * 0.07f)
-            drawLine(
-                color = Color(0xFF725FCF).copy(alpha = 0.35f),
-                start = androidx.compose.ui.geometry.Offset(w * 0.22f, y),
-                end = androidx.compose.ui.geometry.Offset(w * 0.78f, y + 6f),
-                strokeWidth = 3f,
-                cap = StrokeCap.Round
-            )
-        }
-    }
+private fun BrainIllustration(modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(id = R.drawable.brain_development_illustration),
+        contentDescription = "Brain development illustration",
+        modifier = modifier.fillMaxSize(),
+        contentScale = ContentScale.Fit
+    )
 }
 
 @Composable
