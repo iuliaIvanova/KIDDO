@@ -123,9 +123,7 @@ class RegisterViewModel : ViewModel() {
             s.email.trim(),
             s.password
         ).addOnSuccessListener { result ->
-
             val uid = result.user?.uid
-
             if (uid == null) {
                 _uiState.update {
                     it.copy(

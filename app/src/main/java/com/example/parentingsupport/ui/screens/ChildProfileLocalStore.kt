@@ -18,10 +18,11 @@ object ChildProfileLocalStore {
         gender: String,
         description: String,
         imagePath: String?,
-        preferences: List<String>
+        preferences: List<String>,
+        imageUrl: String? = null
     ) {
         val key = currentUserProfileKey() ?: return
-        saveForKey(context, key, name, birthDate, age, gender, description, imagePath, preferences)
+        saveForKey(context, key, name, birthDate, age, gender, description, imagePath, preferences, imageUrl)
     }
 
     fun saveForCurrentUser(
@@ -32,9 +33,10 @@ object ChildProfileLocalStore {
         gender: String,
         description: String,
         imagePath: String?,
-        preferences: List<String>
+        preferences: List<String>,
+        imageUrl: String? = null
     ) {
-        save(context, name, birthDate, age, gender, description, imagePath, preferences)
+        save(context, name, birthDate, age, gender, description, imagePath, preferences, imageUrl)
     }
 
     private fun saveForKey(
@@ -46,7 +48,8 @@ object ChildProfileLocalStore {
         gender: String,
         description: String,
         imagePath: String?,
-        preferences: List<String>
+        preferences: List<String>,
+        imageUrl: String?
     ) {
         val json = JSONObject().apply {
             put("name", name.trim())
@@ -55,6 +58,7 @@ object ChildProfileLocalStore {
             put("gender", gender)
             put("description", description)
             put("imagePath", imagePath.orEmpty())
+            put("imageUrl", imageUrl.orEmpty())
             put("preferences", JSONArray(preferences))
             put("updatedAt", System.currentTimeMillis())
         }
@@ -87,9 +91,23 @@ object ChildProfileLocalStore {
                 imagePath = legacy.childStoreString("imagePath"),
                 preferences = (legacy["preferences"] as? List<*>)
                     ?.filterIsInstance<String>()
-                    .orEmpty()
+                    .orEmpty(),
+                imageUrl = legacy.childStoreString("imageUrl")
             )
             }
+    }
+
+    fun updateImageUrl(context: Context, imageUrl: String) {
+        val key = currentUserProfileKey() ?: return
+        val preferences = context.getSharedPreferences(ChildProfilePrefsName, Context.MODE_PRIVATE)
+        val raw = preferences.getString(key, null) ?: return
+        val updated = runCatching {
+            JSONObject(raw).apply {
+                put("imageUrl", imageUrl)
+                put("updatedAt", System.currentTimeMillis())
+            }.toString()
+        }.getOrNull() ?: return
+        preferences.edit().putString(key, updated).apply()
     }
 
     private fun currentUserProfileKey(): String? {

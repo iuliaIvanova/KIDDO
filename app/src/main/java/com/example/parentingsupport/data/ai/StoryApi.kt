@@ -14,4 +14,9 @@ interface StoryApi {
     suspend fun generateCrisisHelp(
         @Body request: CrisisRequest
     ): CrisisResponse
+
+    @POST("generate-ai-coach")
+    suspend fun generateAiCoachAnswer(
+        @Body request: AiCoachRequest
+    ): AiCoachResponse
 }

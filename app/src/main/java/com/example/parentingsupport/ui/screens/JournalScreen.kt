@@ -30,6 +30,8 @@ import com.example.parentingsupport.navigation.Routes
 import androidx.compose.runtime.*
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.SetOptions
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -69,6 +71,24 @@ fun journalEntriesDocument(userId: String) = FirebaseFirestore.getInstance()
     .document(userId)
     .collection("children")
     .document("primary")
+
+private fun Any?.toJournalMap(): Map<String, Any>? {
+    val rawMap = this as? Map<*, *> ?: return null
+    return rawMap.entries.mapNotNull { (key, value) ->
+        val stringKey = key as? String ?: return@mapNotNull null
+        value?.let { stringKey to it }
+    }.toMap().takeIf { it.journalString("id").isNotBlank() }
+}
+
+private fun mergeJournalEntries(
+    cloudEntries: List<Map<String, Any>>,
+    localEntries: List<Map<String, Any>>
+): List<Map<String, Any>> {
+    val merged = linkedMapOf<String, Map<String, Any>>()
+    cloudEntries.forEach { entry -> merged[entry.journalString("id")] = entry }
+    localEntries.forEach { entry -> merged[entry.journalString("id")] = entry }
+    return merged.values.sortedByDescending { it.journalLong("createdAt") }
+}
 
 fun Any?.toJournalEntry(ownerId: String): JournalEntry? {
     val map = this as? Map<*, *> ?: return null
@@ -124,12 +144,41 @@ fun JournalScreen(navController: NavController) {
             return@LaunchedEffect
         }
 
-        entries = JournalLocalStore
-            .loadEntries(context, userId)
+        val localEntries = JournalLocalStore.loadEntries(context, userId)
+
+        entries = localEntries
             .mapNotNull { it.toJournalEntry(userId) }
             .sortedByDescending { it.createdAt }
 
         isLoading = false
+
+        val document = journalEntriesDocument(userId)
+        document.get()
+            .addOnSuccessListener { snapshot ->
+                val deletedIds = JournalLocalStore.deletedEntryIds(context, userId)
+                val cloudEntries = (snapshot.get("journalEntries") as? List<*>)
+                    .orEmpty()
+                    .mapNotNull { it.toJournalMap() }
+                    .filterNot { it.journalString("id") in deletedIds }
+
+                val activeLocalEntries = localEntries
+                    .filterNot { it.journalString("id") in deletedIds }
+                val mergedEntries = mergeJournalEntries(cloudEntries, activeLocalEntries)
+                JournalLocalStore.replaceEntries(context, userId, mergedEntries)
+                entries = mergedEntries
+                    .mapNotNull { it.toJournalEntry(userId) }
+                    .sortedByDescending { it.createdAt }
+
+                document.set(
+                    mapOf(
+                        "journalEntries" to mergedEntries,
+                        "journalUpdatedAt" to System.currentTimeMillis()
+                    ),
+                    SetOptions.merge()
+                ).addOnSuccessListener {
+                    JournalLocalStore.clearDeletedEntryIds(context, userId)
+                }
+            }
     }
     Column(
         modifier = Modifier
@@ -356,7 +405,21 @@ fun JournalEntryCard(
                             Text("Delete")
                         },
                         onClick = {
+                            val rawEntry = JournalLocalStore
+                                .loadEntries(context, entry.userId)
+                                .firstOrNull { it.journalString("id") == entry.id }
+
                             JournalLocalStore.deleteEntry(context, entry.userId, entry.id)
+
+                            if (rawEntry != null) {
+                                journalEntriesDocument(entry.userId).update(
+                                    "journalEntries",
+                                    FieldValue.arrayRemove(rawEntry),
+                                    "journalUpdatedAt",
+                                    System.currentTimeMillis()
+                                )
+                            }
+
                             onDeleted()
 
                             expanded = false

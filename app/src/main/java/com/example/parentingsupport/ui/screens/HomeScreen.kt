@@ -106,7 +106,9 @@ fun HomeScreen(navController: NavController) {
         ChildProfileLocalStore.load(context)?.let { localChild ->
             localChild.homeString("name")?.let { firebaseChildName = it }
             localChild.homeString("description")?.let { firebaseChildDescription = it }
-            localChild.homeString("imagePath")?.let { firebaseChildImagePath = it }
+            val localPath = localChild.homeString("imagePath")
+            val imageUrl = localChild.homeString("imageUrl")
+            firebaseChildImagePath = preferredHomeImageSource(localPath, imageUrl)
             localChild.homeNumber("age")?.toInt()?.let { childAge = it }
         }
 
@@ -241,7 +243,10 @@ private fun applyFirebaseChildProfile(
 ) {
     val name = doc.getString("name").orEmpty()
     val description = doc.getString("description").orEmpty()
-    val imagePath = doc.getString("imagePath").orEmpty()
+    val imageUrl = doc.getString("imageUrl").orEmpty()
+    val localPath = ChildProfileLocalStore.load(context)?.homeString("imagePath")
+    val imagePath = preferredHomeImageSource(localPath, imageUrl)
+        ?: doc.getString("imagePath").orEmpty()
     val birthDate = doc.getString("birthDate").orEmpty()
     val gender = doc.getString("gender").orEmpty()
     val age = doc.getLong("age")?.toInt() ?: 0
@@ -263,7 +268,8 @@ private fun applyFirebaseChildProfile(
             gender = gender,
             description = description,
             imagePath = imagePath,
-            preferences = preferences
+            preferences = preferences,
+            imageUrl = imageUrl
         )
     }
 }
@@ -275,10 +281,12 @@ private fun ChildWelcomeHeroCardClean(
     childImagePath: String?
 ) {
     val displayName = childName?.takeIf { it.isNotBlank() } ?: "little one"
-    val childPhotoFile = childImagePath
+    val childPhotoModel: Any? = childImagePath
         ?.takeIf { it.isNotBlank() }
-        ?.let { java.io.File(it) }
-        ?.takeIf { it.exists() }
+        ?.let { source ->
+            if (source.startsWith("http://") || source.startsWith("https://")) source
+            else java.io.File(source).takeIf { it.exists() }
+        }
 
     Card(
         modifier = Modifier
@@ -374,9 +382,9 @@ private fun ChildWelcomeHeroCardClean(
                 border = BorderStroke(6.dp, Color.White.copy(alpha = 0.96f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 12.dp)
             ) {
-                if (childPhotoFile != null) {
+                if (childPhotoModel != null) {
                     AsyncImage(
-                        model = childPhotoFile,
+                        model = childPhotoModel,
                         contentDescription = "$displayName profile image",
                         modifier = Modifier.fillMaxSize(),
                         contentScale = ContentScale.Crop
@@ -738,6 +746,15 @@ private fun ActionCard(
             contentScale = ContentScale.Crop
         )
     }
+}
+
+private fun preferredHomeImageSource(localPath: String?, imageUrl: String?): String? {
+    val validLocalPath = localPath
+        ?.takeIf { it.isNotBlank() && !it.startsWith("http://") && !it.startsWith("https://") }
+        ?.takeIf { java.io.File(it).exists() }
+    return validLocalPath
+        ?: imageUrl?.takeIf { it.isNotBlank() }
+        ?: localPath?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 }
 
 @Composable

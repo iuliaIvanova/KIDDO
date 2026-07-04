@@ -7,6 +7,7 @@ import org.json.JSONObject
 
 private const val JournalPrefsName = "journal_local_store"
 private const val JournalPrefsKeyPrefix = "journal_entries_"
+private const val JournalDeletedKeyPrefix = "journal_deleted_entries_"
 
 object JournalLocalStore {
 
@@ -23,11 +24,41 @@ object JournalLocalStore {
         return loadRawEntries(context, userId)
     }
 
+    fun replaceEntries(context: Context, userId: String, entries: List<Map<String, Any>>) {
+        saveRawEntries(context, userId, entries)
+    }
+
     fun deleteEntry(context: Context, userId: String, entryId: String) {
         val entries = loadRawEntries(context, userId)
             .filterNot { it.journalString("id") == entryId }
 
         saveRawEntries(context, userId, entries)
+
+        val preferences = context.getSharedPreferences(JournalPrefsName, Context.MODE_PRIVATE)
+        val deletedIds = preferences
+            .getStringSet(JournalDeletedKeyPrefix + userId, emptySet())
+            .orEmpty()
+            .toMutableSet()
+        deletedIds.add(entryId)
+        preferences.edit()
+            .putStringSet(JournalDeletedKeyPrefix + userId, deletedIds)
+            .apply()
+    }
+
+    fun deletedEntryIds(context: Context, userId: String): Set<String> {
+        return context
+            .getSharedPreferences(JournalPrefsName, Context.MODE_PRIVATE)
+            .getStringSet(JournalDeletedKeyPrefix + userId, emptySet())
+            .orEmpty()
+            .toSet()
+    }
+
+    fun clearDeletedEntryIds(context: Context, userId: String) {
+        context
+            .getSharedPreferences(JournalPrefsName, Context.MODE_PRIVATE)
+            .edit()
+            .remove(JournalDeletedKeyPrefix + userId)
+            .apply()
     }
 
     private fun loadRawEntries(context: Context, userId: String): List<Map<String, Any>> {

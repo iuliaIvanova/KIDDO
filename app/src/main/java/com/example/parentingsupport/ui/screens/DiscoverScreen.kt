@@ -93,6 +93,9 @@ import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import java.text.Normalizer
 
 private val BeigeBackground = Color(0xFFF6F1E8)
@@ -124,6 +127,7 @@ private data class KidPlace(
     val type: String,
     val distanceMeters: Int,
     val rating: Double?,
+    val address: String = "",
     val icon: ImageVector,
     val location: LatLng,
     val photoMetadata: PhotoMetadata? = null,
@@ -141,7 +145,54 @@ fun DiscoverScreen(navController: NavController) {
     var userLocation by remember { mutableStateOf<LatLng?>(null) }
     var places by remember { mutableStateOf<List<KidPlace>>(emptyList()) }
     var isLoading by remember { mutableStateOf(false) }
-    var favoritePlaceIds by remember { mutableStateOf(setOf<String>()) }
+    var favoritePlaces by remember { mutableStateOf<List<FavoritePlaceData>>(emptyList()) }
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
+    val favoritesOwnerKey = userId ?: "guest"
+    val favoritePlaceIds = favoritePlaces.map { it.id }.toSet()
+
+    LaunchedEffect(favoritesOwnerKey) {
+        val localFavorites = DiscoverFavoritesLocalStore.load(context, favoritesOwnerKey)
+        val deletedIds = DiscoverFavoritesLocalStore.deletedIds(context, favoritesOwnerKey)
+        favoritePlaces = localFavorites.filterNot { it.id in deletedIds }
+
+        if (userId != null) {
+            val cloudCollection = FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(userId)
+                .collection("discoverFavorites")
+
+            cloudCollection.get().addOnSuccessListener { result ->
+                val cloudFavorites = result.documents
+                    .mapNotNull { FavoritePlaceData.fromMap(it.data.orEmpty()) }
+                    .filterNot { it.id in deletedIds }
+
+                val merged = (cloudFavorites + localFavorites)
+                    .filterNot { it.id in deletedIds }
+                    .associateBy { it.id }
+                    .values
+                    .toList()
+
+                favoritePlaces = merged
+                DiscoverFavoritesLocalStore.save(context, favoritesOwnerKey, merged)
+
+                merged.forEach { favorite ->
+                    cloudCollection.document(favorite.id)
+                        .set(favorite.toMap(), SetOptions.merge())
+                }
+
+                deletedIds.forEach { deletedId ->
+                    cloudCollection.document(deletedId).delete()
+                        .addOnSuccessListener {
+                            DiscoverFavoritesLocalStore.clearDeleted(
+                                context,
+                                favoritesOwnerKey,
+                                deletedId
+                            )
+                        }
+                }
+            }
+        }
+    }
 
 
     val categories = remember {
@@ -351,6 +402,7 @@ fun DiscoverScreen(navController: NavController) {
             Place.Field.DISPLAY_NAME,
             Place.Field.LOCATION,
             Place.Field.RATING,
+            Place.Field.FORMATTED_ADDRESS,
             Place.Field.TYPES,
             Place.Field.PRIMARY_TYPE,
             Place.Field.PHOTO_METADATAS
@@ -386,6 +438,7 @@ fun DiscoverScreen(navController: NavController) {
                         type = placeType,
                         distanceMeters = distance[0].toInt(),
                         rating = place.rating,
+                        address = place.formattedAddress.orEmpty(),
                         icon = iconForPlaceType(placeType),
                         location = placeLocation,
                         photoMetadata = place.photoMetadatas?.firstOrNull()
@@ -485,7 +538,28 @@ fun DiscoverScreen(navController: NavController) {
         }
     }
     val displayedPlaces = if (selectedCategory == "Favorites") {
-        places.filter { favoritePlaceIds.contains(it.id) }
+        favoritePlaces.map { favorite ->
+            places.firstOrNull { it.id == favorite.id } ?: KidPlace(
+                id = favorite.id,
+                name = favorite.name,
+                type = favorite.type,
+                distanceMeters = userLocation?.let { current ->
+                    val result = FloatArray(1)
+                    Location.distanceBetween(
+                        current.latitude,
+                        current.longitude,
+                        favorite.latitude,
+                        favorite.longitude,
+                        result
+                    )
+                    result[0].toInt()
+                } ?: favorite.distanceMeters,
+                rating = favorite.rating,
+                address = favorite.address,
+                icon = iconForPlaceType(favorite.type),
+                location = LatLng(favorite.latitude, favorite.longitude)
+            )
+        }.sortedBy { it.distanceMeters }
     } else {
         places
     }
@@ -592,10 +666,47 @@ fun DiscoverScreen(navController: NavController) {
                     place = place,
                     isFavorite = favoritePlaceIds.contains(place.id),
                     onFavoriteClick = {
-                        favoritePlaceIds = if (favoritePlaceIds.contains(place.id)) {
-                            favoritePlaceIds - place.id
+                        if (favoritePlaceIds.contains(place.id)) {
+                            favoritePlaces = favoritePlaces.filterNot { it.id == place.id }
+                            DiscoverFavoritesLocalStore.save(context, favoritesOwnerKey, favoritePlaces)
+                            DiscoverFavoritesLocalStore.markDeleted(context, favoritesOwnerKey, place.id)
+                            userId?.let { uid ->
+                                FirebaseFirestore.getInstance()
+                                    .collection("users").document(uid)
+                                    .collection("discoverFavorites").document(place.id)
+                                    .delete()
+                                    .addOnSuccessListener {
+                                        DiscoverFavoritesLocalStore.clearDeleted(
+                                            context,
+                                            favoritesOwnerKey,
+                                            place.id
+                                        )
+                                    }
+                            }
                         } else {
-                            favoritePlaceIds + place.id
+                            DiscoverFavoritesLocalStore.clearDeleted(
+                                context,
+                                favoritesOwnerKey,
+                                place.id
+                            )
+                            val favorite = FavoritePlaceData(
+                                id = place.id,
+                                name = place.name,
+                                address = place.address,
+                                type = place.type,
+                                latitude = place.location.latitude,
+                                longitude = place.location.longitude,
+                                rating = place.rating,
+                                distanceMeters = place.distanceMeters
+                            )
+                            favoritePlaces = (favoritePlaces + favorite).distinctBy { it.id }
+                            DiscoverFavoritesLocalStore.save(context, favoritesOwnerKey, favoritePlaces)
+                            userId?.let { uid ->
+                                FirebaseFirestore.getInstance()
+                                    .collection("users").document(uid)
+                                    .collection("discoverFavorites").document(place.id)
+                                    .set(favorite.toMap(), SetOptions.merge())
+                            }
                         }
                     },
                     onDirectionsClick = { openDirections(place) }

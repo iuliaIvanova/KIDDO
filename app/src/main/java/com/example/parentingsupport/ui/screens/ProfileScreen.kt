@@ -579,9 +579,12 @@ private fun ParentProfileCard(
 
 @Composable
 private fun ChildProfileCard(child: ChildProfileUi, onClick: () -> Unit) {
-    val childPhotoFile = child.generatedPhotoPath
+    val childPhotoModel: Any? = child.generatedPhotoPath
         .takeIf { it.isNotBlank() }
-        ?.let { File(it) }
+        ?.let { source ->
+            if (source.startsWith("http://") || source.startsWith("https://")) source
+            else File(source).takeIf { it.exists() }
+        }
 
     Card(
         modifier = Modifier
@@ -595,9 +598,9 @@ private fun ChildProfileCard(child: ChildProfileUi, onClick: () -> Unit) {
             modifier = Modifier.padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (childPhotoFile != null && childPhotoFile.exists()) {
+            if (childPhotoModel != null) {
                 AsyncImage(
-                    model = childPhotoFile,
+                    model = childPhotoModel,
                     contentDescription = "Child profile photo",
                     modifier = Modifier
                         .size(64.dp)
@@ -1338,7 +1341,8 @@ private fun DocumentSnapshot.toChildProfile(): ChildProfileUi {
         ageText = formatChildAge(birthDate, ageYears),
         gender = gender,
         description = getString("description").orEmpty(),
-        generatedPhotoPath = getString("imagePath").orEmpty(),
+        generatedPhotoPath = getString("imageUrl")?.takeIf { it.isNotBlank() }
+            ?: getString("imagePath").orEmpty(),
         hasProfile = true
     )
 }
@@ -1354,7 +1358,9 @@ private fun Map<String, Any>.toChildProfile(): ChildProfileUi {
         ageText = formatChildAge(birthDate, ageYears),
         gender = gender,
         description = stringValue("description"),
-        generatedPhotoPath = stringValue("imagePath"),
+        generatedPhotoPath = stringValue("imagePath").takeIf { source ->
+            source.isNotBlank() && (source.startsWith("http://") || source.startsWith("https://") || File(source).exists())
+        } ?: stringValue("imageUrl"),
         hasProfile = true
     )
 }

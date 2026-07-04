@@ -55,6 +55,7 @@ import androidx.compose.runtime.LaunchedEffect
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.storage.FirebaseStorage
 
 
 private val WizardBg = Color(0xFFF6F1E8)
@@ -141,7 +142,9 @@ fun ChildCreateScreen(navController: NavController) {
             childName = localChild.childCreateString("name")
             childAge = localChild.childCreateString("birthDate")
             childGender = localChild.childCreateString("gender").ifBlank { "none" }
-            generatedImagePath = localChild.childCreateString("imagePath").takeIf { it.isNotBlank() }
+            val localImagePath = localChild.childCreateString("imagePath")
+            val localImageUrl = localChild.childCreateString("imageUrl")
+            generatedImagePath = preferredChildImageSource(localImagePath, localImageUrl)
 
             val savedDescription = localChild.childCreateString("description")
             if (savedDescription.isNotBlank()) {
@@ -163,9 +166,11 @@ fun ChildCreateScreen(navController: NavController) {
                 childName = doc.getString("name").orEmpty()
                 childAge = doc.getString("birthDate").orEmpty()
                 childGender = doc.getString("gender") ?: "none"
-                doc.getString("imagePath")?.takeIf { it.isNotBlank() }?.let {
-                    generatedImagePath = it
-                }
+                val cloudImage = preferredChildImageSource(
+                    generatedImagePath,
+                    doc.getString("imageUrl").orEmpty()
+                )
+                if (!cloudImage.isNullOrBlank()) generatedImagePath = cloudImage
 
                 val savedDescription = doc.getString("description").orEmpty()
                 if (savedDescription.isNotBlank()) {
@@ -380,6 +385,7 @@ fun ChildCreateScreen(navController: NavController) {
                         )
 
                         saveChildProfileToFirebase(
+                            context = context,
                             childName = childName,
                             birthDate = childAge,
                             childGender = childGender,
@@ -430,6 +436,7 @@ private fun uriToMultipart(
 }
 
 private fun saveChildProfileToFirebase(
+    context: Context,
     childName: String,
     birthDate: String,
     childGender: String,
@@ -438,13 +445,21 @@ private fun saveChildProfileToFirebase(
     preferences: List<String>
 ) {
     val uid = FirebaseAuth.getInstance().currentUser?.uid ?: return
+    val localImageFile = imagePath
+        ?.takeUnless { it.startsWith("http://") || it.startsWith("https://") }
+        ?.let(::File)
+        ?.takeIf { it.exists() }
+    val existingImageUrl = imagePath
+        ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+        .orEmpty()
     val data = mapOf(
         "name" to childName.trim(),
         "birthDate" to birthDate,
         "age" to calculateAgeYears(birthDate),
         "gender" to childGender,
         "description" to description,
-        "imagePath" to (imagePath ?: ""),
+        "imagePath" to "",
+        "imageUrl" to existingImageUrl,
         "preferences" to preferences,
         "updatedAt" to System.currentTimeMillis()
     )
@@ -455,6 +470,45 @@ private fun saveChildProfileToFirebase(
         .collection("children")
         .document("primary")
         .set(data, SetOptions.merge())
+
+    val imageReference = FirebaseStorage.getInstance().reference
+        .child("users/$uid/children/primary/profile_image.png")
+
+    if (localImageFile != null) {
+        imageReference.putFile(Uri.fromFile(localImageFile))
+            .continueWithTask { uploadTask ->
+                if (!uploadTask.isSuccessful) {
+                    throw uploadTask.exception ?: IllegalStateException("Image upload failed")
+                }
+                imageReference.downloadUrl
+            }
+            .addOnSuccessListener { downloadUri ->
+                val imageUrl = downloadUri.toString()
+                FirebaseFirestore.getInstance()
+                    .collection("users").document(uid)
+                    .collection("children").document("primary")
+                    .set(
+                        mapOf(
+                            "imageUrl" to imageUrl,
+                            "imageUpdatedAt" to System.currentTimeMillis()
+                        ),
+                        SetOptions.merge()
+                    )
+                ChildProfileLocalStore.updateImageUrl(context, imageUrl)
+            }
+    } else if (imagePath.isNullOrBlank()) {
+        imageReference.delete()
+    }
+}
+
+private fun preferredChildImageSource(localPath: String?, imageUrl: String?): String? {
+    val localFile = localPath
+        ?.takeIf { it.isNotBlank() && !it.startsWith("http://") && !it.startsWith("https://") }
+        ?.let(::File)
+        ?.takeIf { it.exists() }
+    return localFile?.absolutePath
+        ?: imageUrl?.takeIf { it.isNotBlank() }
+        ?: localPath?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
 }
 
 private fun calculateAgeYears(birthDate: String): Int {
@@ -951,10 +1005,11 @@ private fun StepThreeContent(
     var showPreview by remember { mutableStateOf(false) }
     var showTextGenerator by remember { mutableStateOf(false) }
     val savedGeneratedPhoto = remember(generatedImagePath) {
-        generatedImagePath
-            ?.takeIf { it.isNotBlank() }
-            ?.let { File(it) }
-            ?.takeIf { it.exists() }
+        generatedImagePath?.takeIf { source ->
+            source.startsWith("http://") || source.startsWith("https://") || File(source).exists()
+        }?.let { source ->
+            if (source.startsWith("http://") || source.startsWith("https://")) source else File(source)
+        }
     }
 
     Card(

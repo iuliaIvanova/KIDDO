@@ -62,14 +62,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import androidx.compose.runtime.rememberCoroutineScope
+import com.example.parentingsupport.data.ai.AiCoachRepository
 import com.google.firebase.auth.FirebaseAuth
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
 
 private val BgTop = Color(0xFFFBF8FF)
 private val BgBottom = Color(0xFFFFFFFF)
@@ -126,6 +123,7 @@ fun AiCoachScreen(navController: NavController) {
     val conversation = remember { mutableStateListOf<ConversationTurn>() }
     val selectedHistoryConversation = remember { mutableStateListOf<ConversationTurn>() }
     val scope = rememberCoroutineScope()
+    val aiCoachRepository = remember { AiCoachRepository() }
 
     LaunchedEffect(historyOwnerId) {
         history.clear()
@@ -170,7 +168,10 @@ fun AiCoachScreen(navController: NavController) {
         isLoading = true
 
         scope.launch {
-            val result = askAiCoach(clean, previousTurns)
+            val contextualQuestion = buildContextualCoachQuestion(clean, previousTurns)
+            val result = runCatching {
+                aiCoachRepository.getAnswer(contextualQuestion)
+            }
             val turnIndex = conversation.indexOfFirst {
                 it.createdAt == pendingTurn.createdAt && it.isLoading
             }
@@ -560,55 +561,6 @@ private fun AiCoachBubble(content: @Composable ColumnScope.() -> Unit) {
             modifier = Modifier.padding(16.dp),
             content = content
         )
-    }
-}
-
-private suspend fun askAiCoach(
-    question: String,
-    previousTurns: List<ConversationTurn>
-): Result<String> {
-    return withContext(Dispatchers.IO) {
-        try {
-            val url = URL("http://10.158.115.46:8001/generate-ai-coach")
-
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "POST"
-            connection.setRequestProperty("Content-Type", "application/json")
-            connection.doOutput = true
-            connection.connectTimeout = 30000
-            connection.readTimeout = 180000
-
-            val body = JSONObject()
-                .put("question", buildContextualCoachQuestion(question, previousTurns))
-                .toString()
-
-            connection.outputStream.use { outputStream ->
-                outputStream.write(body.toByteArray())
-            }
-
-            val responseCode = connection.responseCode
-
-            if (responseCode in 200..299) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                println("AI COACH RAW RESPONSE:")
-                println(response)
-
-                val json = JSONObject(response)
-                val answer = json.optString("answer", "")
-                println("ANSWER = $answer")
-
-                if (answer.isNotBlank()) {
-                    Result.success(answer)
-                } else {
-                    Result.failure(Exception("Empty response from AI Coach."))
-                }
-            } else {
-                Result.failure(Exception("Server error: $responseCode"))
-            }
-
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
     }
 }
 

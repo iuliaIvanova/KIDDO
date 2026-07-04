@@ -1,6 +1,7 @@
 package com.example.parentingsupport.ui.screens
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -8,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -28,13 +30,18 @@ import com.example.parentingsupport.ui.components.DailyActivity
 import java.util.Calendar
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.clickable
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 private val PageBg = Color(0xFFFFFAF4)
 private val TextDark = Color(0xFF201A3D)
@@ -52,6 +59,46 @@ fun MomentActivitiesScreen(
 
     val activities = remember(momentType) {
         getDailyActivities(momentType)
+    }
+    val completedTitles = remember(momentType) { mutableStateListOf<String>() }
+    val userId = FirebaseAuth.getInstance().currentUser?.uid
+    val planDate = remember {
+        SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+    }
+    val planDocument = remember(userId, momentType, planDate) {
+        userId?.let {
+            FirebaseFirestore.getInstance()
+                .collection("users")
+                .document(it)
+                .collection("todaysPlans")
+                .document("${planDate}_$momentType")
+        }
+    }
+
+    LaunchedEffect(planDocument) {
+        completedTitles.clear()
+        planDocument?.get()?.addOnSuccessListener { snapshot ->
+            val savedTitles = (snapshot.get("completedActivityTitles") as? List<*>)
+                .orEmpty()
+                .filterIsInstance<String>()
+            completedTitles.addAll(savedTitles.filter { saved ->
+                activities.any { it.title == saved }
+            })
+        }
+    }
+
+    fun saveProgress() {
+        planDocument?.set(
+            mapOf(
+                "date" to planDate,
+                "momentType" to momentType,
+                "completedActivityTitles" to completedTitles.toList(),
+                "completedCount" to completedTitles.size,
+                "totalCount" to activities.size,
+                "updatedAt" to System.currentTimeMillis()
+            ),
+            SetOptions.merge()
+        )
     }
 
     LazyColumn(
@@ -85,6 +132,13 @@ fun MomentActivitiesScreen(
             )
         }
 
+        item {
+            DailyPlanProgress(
+                completed = completedTitles.size,
+                total = activities.size
+            )
+        }
+
         items(activities.size) { index ->
             ActivityPremiumCard(
                 activity = activities[index],
@@ -92,8 +146,66 @@ fun MomentActivitiesScreen(
                     0 -> ActivityType.CREATIVE
                     1 -> ActivityType.OUTDOOR
                     else -> ActivityType.CALM
+                },
+                completed = activities[index].title in completedTitles,
+                onCompletionChange = {
+                    val title = activities[index].title
+                    if (title in completedTitles) completedTitles.remove(title)
+                    else completedTitles.add(title)
+                    saveProgress()
                 }
             )
+        }
+
+        if (completedTitles.size == activities.size && activities.isNotEmpty()) {
+            item { PlanCompletedMessage() }
+        }
+    }
+}
+
+@Composable
+private fun DailyPlanProgress(completed: Int, total: Int) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        color = Color(0xFFF2ECFF),
+        border = BorderStroke(1.dp, Color(0xFFE1D5FF))
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 15.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Today's progress", color = TextDark, fontWeight = FontWeight.Bold)
+                Text("$completed/$total activities completed", color = Purple, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(10.dp))
+            LinearProgressIndicator(
+                progress = { if (total == 0) 0f else completed.toFloat() / total },
+                modifier = Modifier.fillMaxWidth().height(8.dp).clip(CircleShape),
+                color = Purple,
+                trackColor = Color.White
+            )
+        }
+    }
+}
+
+@Composable
+private fun PlanCompletedMessage() {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(26.dp),
+        color = Color(0xFFEAF8DF),
+        border = BorderStroke(1.dp, Color(0xFFCDE8BD))
+    ) {
+        Column(
+            modifier = Modifier.padding(22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text("Great job!", color = Color(0xFF2E7D32), fontSize = 23.sp, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(5.dp))
+            Text("You completed today's plan.", color = TextMuted, fontSize = 16.sp)
         }
     }
 }
@@ -171,7 +283,9 @@ private enum class ActivityType {
 @Composable
 private fun ActivityPremiumCard(
     activity: DailyActivity,
-    type: ActivityType
+    type: ActivityType,
+    completed: Boolean,
+    onCompletionChange: () -> Unit
 ) {
     val bgColors = when (type) {
         ActivityType.CREATIVE -> listOf(Color(0xFFF4E9FF), Color(0xFFFFF9FF))
@@ -206,10 +320,6 @@ private fun ActivityPremiumCard(
                 scaleX = scale
                 scaleY = scale
             }
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null
-            ) { }
             .shadow(
                 elevation = if (pressed) 2.dp else 6.dp,
                 shape = RoundedCornerShape(30.dp),
@@ -295,6 +405,37 @@ private fun ActivityPremiumCard(
                     title = " Tip for parents",
                     text = activity.parentTip,
                     accent = accent
+                )
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            OutlinedButton(
+                onClick = onCompletionChange,
+                interactionSource = interactionSource,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = RoundedCornerShape(18.dp),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    containerColor = if (completed) Color(0xFFE8F7E4) else Color.White.copy(alpha = 0.75f),
+                    contentColor = if (completed) Color(0xFF2E7D32) else Purple
+                ),
+                border = BorderStroke(
+                    1.5.dp,
+                    if (completed) Color(0xFF8BCB80) else Color(0xFFD9CCF8)
+                )
+            ) {
+                if (completed) {
+                    Icon(
+                        imageVector = Icons.Default.CheckCircle,
+                        contentDescription = null,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(
+                    text = if (completed) "Completed" else "Mark as completed",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp
                 )
             }
         }
